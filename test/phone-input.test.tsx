@@ -739,6 +739,35 @@ describe("PhoneInput full country list", () => {
   });
 });
 
+describe("PhoneInput country search", () => {
+  const searchFor = async (text: string) => {
+    render(<PhoneInput />);
+    await userEvent.click(screen.getByRole("button", { name: "Select country" }));
+    await userEvent.type(screen.getByRole("combobox", { name: "Search countries" }), text);
+    return screen.queryAllByRole("option").map((o) => o.textContent ?? "");
+  };
+
+  it("keeps the short Hong Kong and Macao names", () => {
+    const byCode = Object.fromEntries(COUNTRIES.map((c) => [c.code, c]));
+    expect(byCode.HK.name).toBe("Hong Kong");
+    expect(byCode.MO.name).toBe("Macao");
+  });
+
+  it("finds a country by a former English name", async () => {
+    const options = await searchFor("turkey");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toContain("+90");
+  });
+
+  it("ignores accents and curly apostrophes", async () => {
+    expect(await searchFor("cote d'ivoire")).toEqual([expect.stringContaining("+225")]);
+  });
+
+  it("matches an accented name from an unaccented query", async () => {
+    expect(await searchFor("turkiye")).toEqual([expect.stringContaining("+90")]);
+  });
+});
+
 describe("PhoneInput countries and preferredCountries", () => {
   const numberField = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Phone number" });
 
@@ -788,6 +817,23 @@ describe("PhoneInput countries and preferredCountries", () => {
 
     const listbox = screen.getByRole("listbox");
     expect(listbox.querySelector('[role="presentation"]')).toBeInTheDocument();
+  });
+
+  it("shows the divider for a preferred Country object with a lowercase code", async () => {
+    render(
+      <PhoneInput
+        countries={["US", "GB"]}
+        preferredCountries={[{ code: "in", dialCode: "+91", name: "India", flag: "" }]}
+        defaultCountry="US"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Select country" }));
+
+    const listbox = screen.getByRole("listbox");
+    const divider = listbox.querySelector('[role="presentation"]');
+    expect(divider).toBeInTheDocument();
+    // The divider sits right after the single preferred row.
+    expect(divider?.previousElementSibling).toHaveTextContent("India");
   });
 
   it("detects a preferred country's dial code even when it is not in countries", async () => {
