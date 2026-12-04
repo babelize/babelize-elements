@@ -127,6 +127,8 @@ switch countries.
 code can be selected. Each country's English name comes from
 [`Intl.DisplayNames`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DisplayNames)
 and its flag is derived from the ISO code — neither is stored in the bundle.
+Search ignores accents and also matches common former names, so "turkey" finds
+Türkiye and "ivory coast" finds Côte d’Ivoire.
 
 Restrict or reorder the menu with `countries`, which accepts full `Country`
 objects or bare ISO codes:

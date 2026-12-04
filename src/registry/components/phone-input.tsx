@@ -414,8 +414,45 @@ function flagOf(code: string): string {
   return String.fromCodePoint(0x1f1e6 + code.charCodeAt(0) - 65, 0x1f1e6 + code.charCodeAt(1) - 65);
 }
 
+/**
+ * English names pinned where the CLDR name is a mouthful ("Hong Kong SAR
+ * China"). Keeps the names the component shipped with before it derived them.
+ */
+const NAME_OVERRIDES: Record<string, string> = {
+  HK: "Hong Kong",
+  MO: "Macao",
+};
+
+/**
+ * Former or common English names people still search by. Matched in addition
+ * to the displayed name, so "turkey" still finds Türkiye.
+ */
+const SEARCH_ALIASES: Record<string, readonly string[]> = {
+  CD: ["DR Congo", "Democratic Republic of the Congo"],
+  CG: ["Republic of the Congo"],
+  CI: ["Ivory Coast"],
+  CV: ["Cabo Verde"],
+  CZ: ["Czech Republic"],
+  MK: ["Macedonia"],
+  PS: ["Palestine"],
+  SZ: ["Swaziland"],
+  TL: ["East Timor"],
+  TR: ["Turkey"],
+  VA: ["Holy See"],
+};
+
+/**
+ * Fold a lowercased string for search: strip Latin combining accents and treat
+ * a curly apostrophe as a straight one, so "cote d'ivoire" matches
+ * "Côte d’Ivoire" and "turkiye" matches "Türkiye".
+ */
+function foldForSearch(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’]/g, "'");
+}
+
 /** English country name for an ISO code, falling back to the code itself. */
 function nameOf(code: string): string {
+  if (NAME_OVERRIDES[code]) return NAME_OVERRIDES[code];
   try {
     return ENGLISH_REGION_NAMES?.of(code) ?? code;
   } catch {
@@ -724,18 +761,29 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   const caseLocale = regionNames?.resolvedOptions().locale;
   const lower = (s: string) => (caseLocale ? s.toLocaleLowerCase(caseLocale) : s.toLowerCase());
   const query = lower(search.trim());
+  const foldedQuery = foldForSearch(query);
   // ISO codes are ASCII, so match them without locale rules ("ID" must not become "ıd").
   const codeQuery = search.trim().toLowerCase();
+  // Aliases are English, so fold the query with plain lowercasing too: under a
+  // Turkish display locale "Ivory Coast" would otherwise become "ıvory coast".
+  const aliasQuery = foldForSearch(codeQuery);
   const filtered = offered.filter(
     (c) =>
-      lower(getCountryName(c)).includes(query) ||
+      foldForSearch(lower(getCountryName(c))).includes(foldedQuery) ||
+      (SEARCH_ALIASES[c.code.toUpperCase()] ?? []).some((alias) =>
+        foldForSearch(alias.toLowerCase()).includes(aliasQuery),
+      ) ||
       c.dialCode.includes(query) ||
       c.code.toLowerCase().includes(codeQuery),
   );
   // How many of the filtered rows are preferred countries. They sit at the
   // front of `offered`, and filtering keeps that order, so they are the leading
-  // run of the result — the divider goes right after them.
-  const preferredMatched = filtered.reduce((n, c) => (preferredCodes.has(c.code) ? n + 1 : n), 0);
+  // run of the result — the divider goes right after them. Compare uppercased,
+  // as `preferredCodes` is, so a hand-written lowercase `Country.code` counts.
+  const preferredMatched = filtered.reduce(
+    (n, c) => (preferredCodes.has(c.code.toUpperCase()) ? n + 1 : n),
+    0,
+  );
 
   // Basic E.164 validity, recomputed whenever the number or the country changes.
   const { e164, valid } = React.useMemo(
