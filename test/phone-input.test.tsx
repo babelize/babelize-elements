@@ -763,6 +763,18 @@ describe("PhoneInput country search", () => {
     expect(await searchFor("cote d'ivoire")).toEqual([expect.stringContaining("+225")]);
   });
 
+  it("matches English aliases under a Turkish display locale", async () => {
+    for (const text of ["Ivory Coast", "ivory coast"]) {
+      const { unmount } = render(<PhoneInput displayLocale="tr" />);
+      await userEvent.click(screen.getByRole("button", { name: "Select country" }));
+      await userEvent.type(screen.getByRole("combobox", { name: "Search countries" }), text);
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+        expect.stringContaining("+225"),
+      ]);
+      unmount();
+    }
+  });
+
   it("matches an accented name from an unaccented query", async () => {
     expect(await searchFor("turkiye")).toEqual([expect.stringContaining("+90")]);
   });

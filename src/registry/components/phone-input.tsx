@@ -764,11 +764,14 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(fu
   const foldedQuery = foldForSearch(query);
   // ISO codes are ASCII, so match them without locale rules ("ID" must not become "ıd").
   const codeQuery = search.trim().toLowerCase();
+  // Aliases are English, so fold the query with plain lowercasing too: under a
+  // Turkish display locale "Ivory Coast" would otherwise become "ıvory coast".
+  const aliasQuery = foldForSearch(codeQuery);
   const filtered = offered.filter(
     (c) =>
       foldForSearch(lower(getCountryName(c))).includes(foldedQuery) ||
       (SEARCH_ALIASES[c.code.toUpperCase()] ?? []).some((alias) =>
-        foldForSearch(alias.toLowerCase()).includes(foldedQuery),
+        foldForSearch(alias.toLowerCase()).includes(aliasQuery),
       ) ||
       c.dialCode.includes(query) ||
       c.code.toLowerCase().includes(codeQuery),
