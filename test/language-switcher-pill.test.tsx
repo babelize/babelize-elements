@@ -251,3 +251,54 @@ describe("LanguageSwitcherPill", () => {
     expect(english.querySelector('[data-slot="indicator"]')).toHaveClass("ind-x");
   });
 });
+
+describe("LanguageSwitcherPill accessibility", () => {
+  it("tags each pill with the locale it selects (issue #94)", () => {
+    render(<LanguageSwitcherPill locales={locales} />);
+
+    expect(screen.getByRole("radio", { name: "English" })).toHaveAttribute("lang", "en");
+    expect(screen.getByRole("radio", { name: "Français" })).toHaveAttribute("lang", "fr");
+    expect(screen.getByRole("radio", { name: "العربية" })).toHaveAttribute("lang", "ar");
+  });
+
+  it("jumps to the pill matching a typed letter", async () => {
+    const onLocaleChange = vi.fn();
+    render(<LanguageSwitcherPill locales={locales} onLocaleChange={onLocaleChange} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("f");
+
+    expect(onLocaleChange).toHaveBeenCalledWith("fr");
+    expect(screen.getByRole("radio", { name: "Français" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Français" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("cycles through pills sharing a first letter", async () => {
+    // No label starts with "ee", so a repeated "e" falls back to a single
+    // character and cycles: English → Estonian → Español → English.
+    const shared = [
+      { code: "en", label: "English" },
+      { code: "et", label: "Estonian" },
+      { code: "es", label: "Español" },
+    ];
+    render(<LanguageSwitcherPill locales={shared} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Estonian" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "English" })).toHaveFocus();
+  });
+
+  it("activates the focused pill with Space", async () => {
+    const onLocaleChange = vi.fn();
+    render(<LanguageSwitcherPill locales={locales} onLocaleChange={onLocaleChange} />);
+    screen.getByRole("radio", { name: "Français" }).focus();
+
+    await userEvent.keyboard(" ");
+
+    expect(onLocaleChange).toHaveBeenCalledWith("fr");
+  });
+});

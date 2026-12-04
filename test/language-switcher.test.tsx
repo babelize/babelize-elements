@@ -490,3 +490,82 @@ describe("LanguageSwitcher labels", () => {
     expect(screen.queryByText("No languages found.")).not.toBeInTheDocument();
   });
 });
+
+describe("LanguageSwitcher accessibility", () => {
+  const searchBox = () => screen.getByRole("combobox", { name: "Search languages" });
+
+  it("tags each option with the locale it selects (issue #94)", async () => {
+    render(<LanguageSwitcher locales={[{ code: "de" }, { code: "ar" }]} label="native" />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, arabic] = screen.getAllByRole("option");
+    // Screen readers pronounce "Deutsch" in German, "العربية" in Arabic.
+    expect(german).toHaveAttribute("lang", "de");
+    expect(german).toHaveTextContent("Deutsch");
+    expect(arabic).toHaveAttribute("lang", "ar");
+  });
+
+  it("announces the search result count through a live region", async () => {
+    render(<LanguageSwitcher locales={locales} />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    expect(status).toHaveTextContent("3 results");
+
+    await userEvent.type(searchBox(), "ar");
+    expect(status).toHaveTextContent("1 result");
+
+    await userEvent.type(searchBox(), "zz");
+    expect(status).toHaveTextContent("0 results");
+
+    await userEvent.keyboard("{Escape}");
+    expect(status.textContent).toBe("");
+  });
+
+  it("jumps between options with letter keys when the search field is off", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "en" }, { code: "es" }, { code: "et" }]}
+        label="native"
+        searchable={false}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    // Native names English, Español, Eesti — all start with "e", so each key
+    // cycles to the next match, wrapping at the end of the list.
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "es");
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "et");
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "en");
+  });
+
+  it("opens with Space from the trigger", async () => {
+    render(<LanguageSwitcher locales={locales} />);
+    const trigger = screen.getByRole("button", { name: /Current language/ });
+    trigger.focus();
+
+    await userEvent.keyboard(" ");
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("selects the focused option with Space and returns focus to the trigger", async () => {
+    const onValueChange = vi.fn();
+    render(<LanguageSwitcher locales={locales} onValueChange={onValueChange} searchable={false} />);
+    const trigger = screen.getByRole("button", { name: /Current language/ });
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}"); // opens and roves focus onto the first option
+    expect(document.activeElement).toHaveAttribute("role", "option");
+
+    await userEvent.keyboard(" ");
+
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+});
