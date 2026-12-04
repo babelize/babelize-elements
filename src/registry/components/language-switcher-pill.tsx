@@ -4,6 +4,7 @@ import * as React from "react";
 import { LayoutGroup, MotionConfig, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { LISTBOX_TYPEAHEAD_TIMEOUT } from "@/lib/use-listbox-navigation";
 import type { Locale } from "./types";
 import { getFlag, isRtl } from "./locale-data";
 
@@ -115,6 +116,19 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
     // Scopes the shared-layout indicator to this instance, so two pills on one
     // page never animate into each other.
     const layoutId = React.useId();
+    // Type-ahead: the run of characters typed so far, and its expiry timer.
+    const typeaheadRef = React.useRef<{
+      buffer: string;
+      timer: ReturnType<typeof setTimeout> | null;
+    }>({ buffer: "", timer: null });
+
+    React.useEffect(
+      () => () => {
+        const state = typeaheadRef.current;
+        if (state.timer !== null) clearTimeout(state.timer);
+      },
+      [],
+    );
 
     React.useImperativeHandle(forwardedRef, () => rootRef.current as HTMLDivElement);
 
@@ -149,7 +163,57 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
       setLocale(code);
     };
 
+    /**
+     * Extends the type-ahead run with `key` and moves to — and selects — the
+     * next pill whose label starts with it, wrapping from after the focused
+     * pill so a repeated character cycles through the matches. A run that
+     * matches nothing falls back to just the latest character. Shares the
+     * timeout with the listbox hook's type-ahead.
+     */
+    const runTypeahead = (key: string, from: number): void => {
+      const state = typeaheadRef.current;
+      state.buffer += key;
+      if (state.timer !== null) clearTimeout(state.timer);
+      state.timer = setTimeout(() => {
+        typeaheadRef.current.buffer = "";
+        typeaheadRef.current.timer = null;
+      }, LISTBOX_TYPEAHEAD_TIMEOUT);
+      const find = (needle: string) => {
+        for (let step = 1; step <= locales.length; step++) {
+          const index = (from + step) % locales.length;
+          const item = locales[index];
+          if (item && (item.label ?? item.code).toLowerCase().startsWith(needle)) return index;
+        }
+        return -1;
+      };
+      let next = find(state.buffer.toLowerCase());
+      if (next < 0 && state.buffer.length > 1) {
+        state.buffer = key;
+        next = find(key.toLowerCase());
+      }
+      if (next < 0) return;
+      const item = locales[next];
+      if (item) {
+        selectLocale(item.code);
+        buttonRefs.current[next]?.focus();
+      }
+    };
+
     const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      // Letter keys jump between pills — the WAI-ARIA radio group's type-ahead.
+      // Space stays native so it still activates the focused pill.
+      if (
+        event.key.length === 1 &&
+        event.key !== " " &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !(event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+      ) {
+        event.preventDefault();
+        runTypeahead(event.key, index);
+        return;
+      }
+
       let nextIndex = index;
 
       if (event.key === "Home") {
@@ -210,6 +274,7 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
                     buttonRefs.current[index] = element;
                   }}
                   dir={isLocaleRtl(item) ? "rtl" : "ltr"}
+                  lang={item.code}
                   type="button"
                   role="radio"
                   aria-checked={isActive}
