@@ -320,6 +320,12 @@ El popup sigue el patrón combobox de WAI-ARIA: el foco permanece en el campo de
 
 El resaltado se mantiene en la fila en la que apareció al abrir el menú: la lista se desplaza por debajo, como un menú nativo, y la página nunca se desplaza. Pasa `maxHeight` para cambiar la altura de la lista antes de que empiece a desplazarse.
 
+## Limitaciones [#limitations]
+
+- **El contraste se verifica a mano, no con axe** — la suite de axe en `test/a11y.test.tsx` se ejecuta bajo jsdom, que no aplica hojas de estilo, así que axe no puede calcular el fondo detrás del texto y la regla `color-contrast` queda desactivada. En su lugar se midió el contraste contra WCAG 2.2 AA: el texto atenuado queda en ≈ 4.8:1 sobre blanco en modo claro y ≈ 5.4:1 sobre `#131313` en modo oscuro. El anillo de foco del modo claro queda en ≈ 2.4:1 contra el blanco — claramente visible, pero por debajo del objetivo de 3:1 para elementos no textuales; corregirlo es un cambio de tokens del tema compartido que se dará por separado.
+- **`lang` sigue la locale, no el texto de la etiqueta** — cada opción lleva el atributo `lang` de su locale, por lo que los nombres nativos como «Deutsch» se pronuncian correctamente. Las etiquetas en inglés (`label="english"` o un `label` personalizado) conservan el mismo atributo, así que un lector de pantalla aplicará las reglas de pronunciación de esa locale a palabras inglesas; usa etiquetas nativas cuando la pronunciación importe.
+- **Escritura rápida solo con el campo de búsqueda desactivado** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de escritura de 700 ms. Con la búsqueda activada, esas pulsaciones filtran la lista en su lugar, como en cualquier combobox ARIA.
+
 ## Características [#features]
 
 - **Sin configuración** — basta con pasar los códigos; las etiquetas y banderas se resuelven automáticamente

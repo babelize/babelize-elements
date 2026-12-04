@@ -161,6 +161,28 @@ announced through `aria-activedescendant`.
 | `Escape`                         | Close the popup and return focus to the trigger               |
 | Typing                           | Filter by name or code; the highlight restarts at the top     |
 
+## Limitations
+
+- **Contrast is checked by hand, not by axe** — the automated axe suite in
+  `test/a11y.test.tsx` runs under jsdom, which applies no stylesheet, so axe
+  cannot compute a background behind the text and the `color-contrast` rule is
+  disabled there. Text contrast was measured against WCAG 2.2 AA instead:
+  muted text is ≈ 4.8:1 on white in light mode and ≈ 5.4:1 on `#131313` in
+  dark mode. The light-mode focus ring is ≈ 2.4:1 against white — clearly
+  visible, but under the 3:1 non-text target; correcting it is a shared theme
+  token change tracked separately.
+- **`lang` follows the selected locale** — each option carries the full tag
+  of the locale it selects (for example `en-IN`). The displayed name comes
+  from `labelMode`: native names are written in that tag's language and line
+  up with it; English names (`labelMode: "english"`, the default) are English
+  whatever the tag says, so with a non-English selected locale a screen reader
+  may apply the tag's pronunciation rules to English words.
+- **Type-ahead only with the search field off** — with `searchable={false}`
+  (roving focus) a run of printable characters jumps to the next region whose
+  name starts with it, wrapping at both ends, with a 700 ms typing buffer.
+  With search on, those keystrokes filter the list instead, as in any ARIA
+  combobox.
+
 ## Features
 
 - **Derived defaults** — currency, date format, number format, and first day of week, resolved live through `Intl`

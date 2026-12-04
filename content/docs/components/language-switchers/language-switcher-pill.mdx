@@ -269,6 +269,25 @@ export function LocaleSwitcher() {
 - **End** — Move to the last language.
 - **Enter / Space** — Select the focused language.
 
+## Limitations
+
+- **Contrast is checked by hand, not by axe** — the automated axe suite in
+  `test/a11y.test.tsx` runs under jsdom, which applies no stylesheet, so axe
+  cannot compute a background behind the text and the `color-contrast` rule is
+  disabled there. Text contrast was measured against WCAG 2.2 AA instead:
+  muted text is ≈ 4.8:1 on white in light mode and ≈ 5.4:1 on `#131313` in
+  dark mode. The light-mode focus ring is ≈ 2.4:1 against white — clearly
+  visible, but under the 3:1 non-text target; correcting it is a shared theme
+  token change tracked separately.
+- **`lang` follows the locale, not the label** — each pill carries the `lang`
+  attribute of its locale so native names are pronounced correctly; the label
+  text is whatever you pass in, so English labels are read with that locale's
+  pronunciation rules.
+- **Type-ahead commits as it moves** — a typed letter jumps to _and selects_
+  the next pill whose label starts with it (WAI-ARIA radio-group type-ahead),
+  wrapping at both ends with a 700 ms typing buffer. Like any radio group,
+  moving is selecting: there is no highlight-without-change state.
+
 ## RTL Support
 
 The component supports right-to-left languages such as Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi, and Yiddish.

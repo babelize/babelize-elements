@@ -267,6 +267,12 @@ export function LocaleSwitcher() {
 - **Fin** — Pasa al último idioma.
 - **Intro / Espacio** — Selecciona el idioma enfocado.
 
+## Limitaciones [#limitations]
+
+- **El contraste se verifica a mano, no con axe** — la suite de axe en `test/a11y.test.tsx` se ejecuta bajo jsdom, que no aplica hojas de estilo, así que axe no puede calcular el fondo detrás del texto y la regla `color-contrast` queda desactivada. En su lugar se midió el contraste contra WCAG 2.2 AA: el texto atenuado queda en ≈ 4.8:1 sobre blanco en modo claro y ≈ 5.4:1 sobre `#131313` en modo oscuro. El anillo de foco del modo claro queda en ≈ 2.4:1 contra el blanco — claramente visible, pero por debajo del objetivo de 3:1 para elementos no textuales; corregirlo es un cambio de tokens del tema compartido que se dará por separado.
+- **`lang` sigue la locale, no el texto de la etiqueta** — cada píldora lleva el atributo `lang` de su locale para que los nombres nativos se pronuncien correctamente; el texto de la etiqueta es el que tú pases, así que las etiquetas en inglés se leen con las reglas de pronunciación de esa locale.
+- **La escritura rápida confirma al moverse** — una letra escrita salta a _y selecciona_ la siguiente píldora cuya etiqueta empiece por ella (type-ahead del grupo de radios WAI-ARIA; envuelve en ambos extremos con un búfer de 700 ms). Como en cualquier grupo de radios, moverse es seleccionar: no hay estado de «reservar» el resaltado sin cambiar la selección.
+
 ## Soporte de RTL [#rtl-support]
 
 El componente admite idiomas que se escriben de derecha a izquierda, como árabe, hebreo, persa, urdu, pastún, sindhi y yidis.
