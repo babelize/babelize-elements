@@ -166,8 +166,8 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
     /**
      * Extends the type-ahead run with `key` and moves to — and selects — the
      * next pill whose label starts with it, wrapping from after the focused
-     * pill. One character repeated (`ee`) searches on that character alone, so
-     * repeated presses cycle through the matches; a mixed run keeps full-prefix
+     * pill. One character repeated (`ee`, any case) searches on that character
+     * alone, so repeated presses cycle through the matches; a mixed run keeps
      * matching. A run that matches nothing falls back to just the latest
      * character. Shares the timeout with the listbox hook's type-ahead.
      */
@@ -188,11 +188,13 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
         return -1;
       };
       // One character repeated (`ee`) asks for the next match, not the literal
-      // prefix `ee` — which would land back on the pill already selected.
-      const cycling = /^(.)\1*$/.test(state.buffer);
-      const query = cycling ? state.buffer.slice(-1) : state.buffer;
-      let next = find(query.toLowerCase());
-      if (next < 0 && !cycling && state.buffer.length > 1) {
+      // prefix `ee` — which would land back on the pill already selected. The
+      // run is normalized first, so `eE` (Shift held) counts as a repeat.
+      const buffer = state.buffer.toLowerCase();
+      const cycling = /^(.)\1*$/.test(buffer);
+      const query = cycling ? buffer.slice(-1) : buffer;
+      let next = find(query);
+      if (next < 0 && !cycling && buffer.length > 1) {
         state.buffer = key;
         next = find(key.toLowerCase());
       }

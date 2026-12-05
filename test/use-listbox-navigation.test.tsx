@@ -241,6 +241,25 @@ describe("useListboxNavigation", () => {
       expect(document.activeElement).toBe(screen.getAllByRole("option")[0]); // wraps
     });
 
+    it("treats a repeated letter as a cycle request regardless of case", async () => {
+      // Shift+E must not turn the run into the mixed "eE", which would match
+      // "Eesti" again instead of advancing to Español.
+      render(
+        <Harness
+          count={3}
+          strategy="roving"
+          labels={["English", "Eesti", "Español"]}
+          initialIndex={0}
+        />,
+      );
+      trigger().focus();
+
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[1]); // Eesti
+      await userEvent.keyboard("E");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[2]); // Español
+    });
+
     it("leaves printable keys alone under activedescendant focus", async () => {
       render(<Harness count={3} labels={labels} />);
       searchBox().focus();

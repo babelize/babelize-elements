@@ -318,21 +318,40 @@ describe("LanguageSwitcherPill accessibility", () => {
     expect(screen.getByRole("radio", { name: "English" })).toHaveFocus();
   });
 
+  it("cycles on a repeated letter even when case differs", async () => {
+    // Shift+E must not turn the run into the mixed "eE", which would match
+    // "Eesti" again instead of advancing to Español.
+    const mixedCase = [
+      { code: "en", label: "English" },
+      { code: "et", label: "Eesti" },
+      { code: "es", label: "Español" },
+    ];
+    render(<LanguageSwitcherPill locales={mixedCase} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Eesti" })).toHaveFocus();
+    await userEvent.keyboard("E");
+    expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
+  });
+
   it("matches a mixed run against the whole label", async () => {
-    // "es" must not be read as two cycle presses: only Español starts with it.
+    // "e" alone lands on Eesti; only the full run "es" reaches Español, so
+    // the second key is load-bearing and cannot read as two cycle presses.
     render(
       <LanguageSwitcherPill
         locales={[
           { code: "en", label: "English" },
-          { code: "es", label: "Español" },
           { code: "et", label: "Eesti" },
+          { code: "es", label: "Español" },
         ]}
       />,
     );
     screen.getByRole("radio", { name: "English" }).focus();
 
-    await userEvent.keyboard("es");
-
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Eesti" })).toHaveFocus();
+    await userEvent.keyboard("s");
     expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
   });
 

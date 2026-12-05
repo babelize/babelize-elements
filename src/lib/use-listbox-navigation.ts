@@ -312,11 +312,12 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
   /**
    * Extends the type-ahead run with `key` and moves the highlight to the next
    * option whose text starts with it, wrapping from after the current one. A run
-   * of one repeated character (`ee`) searches on that character alone, so
-   * repeated presses cycle through the matches rather than re-matching the same
-   * option; a mixed run keeps full-prefix matching (`spa` → "Spanish"). A run
-   * that matches nothing falls back to just the latest character, which makes a
-   * stray mistyped letter behave. Returns false when type-ahead is off — no
+   * of one repeated character (`ee`, any case) searches on that character alone,
+   * so repeated presses cycle through the matches rather than re-matching the
+   * same option; a mixed run keeps full-prefix matching (`spa` → "Spanish"). A
+   * run that matches nothing falls back to just the latest character, which
+   * makes a stray mistyped letter behave. Returns false when type-ahead is off
+   * — no
    * label source, or an empty list — so the caller can leave the key alone.
    */
   const runTypeahead = (key: string): boolean => {
@@ -340,10 +341,13 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
     };
     // One character repeated (`ee`) asks for the next match, not the literal
     // prefix `ee` — which would land back on the option already highlighted.
-    const cycling = /^(.)\1*$/.test(state.buffer);
-    const query = cycling ? state.buffer.slice(-1) : state.buffer;
-    let index = find(query.toLowerCase());
-    if (index < 0 && !cycling && state.buffer.length > 1) {
+    // The run is normalized first, so `eE` (Shift held) counts as a repeat
+    // instead of a mixed run that re-matches the same option.
+    const buffer = state.buffer.toLowerCase();
+    const cycling = /^(.)\1*$/.test(buffer);
+    const query = cycling ? buffer.slice(-1) : buffer;
+    let index = find(query);
+    if (index < 0 && !cycling && buffer.length > 1) {
       state.buffer = key;
       index = find(key.toLowerCase());
     }
