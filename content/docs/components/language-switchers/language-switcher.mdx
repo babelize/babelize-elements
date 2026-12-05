@@ -330,19 +330,11 @@ scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
 
 ## Limitations
 
-- **Contrast is checked by hand, not by axe** — the automated axe suite in
-  `test/a11y.test.tsx` runs under jsdom, which applies no stylesheet, so axe
-  cannot compute a background behind the text and the `color-contrast` rule is
-  disabled there. Text contrast was measured against WCAG 2.2 AA instead:
-  muted text is ≈ 4.8:1 on white in light mode and ≈ 5.4:1 on `#131313` in
-  dark mode. The light-mode focus ring is ≈ 2.4:1 against white — clearly
-  visible, but under the 3:1 non-text target; correcting it is a shared theme
-  token change tracked separately.
-- **`lang` follows the locale, not the label text** — every option carries the
-  `lang` attribute of its locale, so native names like "Deutsch" are pronounced
-  correctly. English labels (`label="english"` or a custom `label`) keep the
-  same attribute, so a screen reader applies that locale's pronunciation rules
-  to English words; use native labels where pronunciation matters.
+- **`lang` only for native names** — with `label="native"` and no custom
+  `label` on the entry, each option carries the full tag of the locale it
+  selects, so screen readers pronounce "Deutsch" in German and "العربية" in
+  Arabic. English labels (the default) and caller-supplied labels leave `lang`
+  off, because that text is not in the locale's language.
 - **Type-ahead only with the search field off** — with `searchable={false}`
   (roving focus) a run of printable characters jumps to the next option whose
   name starts with it, wrapping at both ends, with a 700 ms typing buffer.

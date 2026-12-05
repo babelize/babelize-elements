@@ -271,18 +271,10 @@ export function LocaleSwitcher() {
 
 ## Limitations
 
-- **Contrast is checked by hand, not by axe** — the automated axe suite in
-  `test/a11y.test.tsx` runs under jsdom, which applies no stylesheet, so axe
-  cannot compute a background behind the text and the `color-contrast` rule is
-  disabled there. Text contrast was measured against WCAG 2.2 AA instead:
-  muted text is ≈ 4.8:1 on white in light mode and ≈ 5.4:1 on `#131313` in
-  dark mode. The light-mode focus ring is ≈ 2.4:1 against white — clearly
-  visible, but under the 3:1 non-text target; correcting it is a shared theme
-  token change tracked separately.
-- **`lang` follows the locale, not the label** — each pill carries the `lang`
-  attribute of its locale so native names are pronounced correctly; the label
-  text is whatever you pass in, so English labels are read with that locale's
-  pronunciation rules.
+- **`lang` only for bare-code pills** — a pill with no `label` shows the
+  locale code and carries that locale's `lang`, so the tag is read in its own
+  language. A pill you give a `label` leaves `lang` off: that text is in
+  whatever language you wrote it in.
 - **Type-ahead commits as it moves** — a typed letter jumps to _and selects_
   the next pill whose label starts with it (WAI-ARIA radio-group type-ahead),
   wrapping at both ends with a 700 ms typing buffer. Like any radio group,
