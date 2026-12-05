@@ -51,7 +51,12 @@ const ITEMS: ItemDef[] = [
     source: "registry/components/language-switcher-pill",
     filePath: "ui/language-switcher-pill.tsx",
     dependencies: ["clsx", "tailwind-merge", "motion"],
-    registryDependencies: ["locale-types", "locale-data", "use-controllable-state"],
+    registryDependencies: [
+      "locale-types",
+      "locale-data",
+      "use-controllable-state",
+      "use-listbox-navigation",
+    ],
   },
   {
     name: "phone-input",
