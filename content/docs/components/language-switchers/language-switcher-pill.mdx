@@ -271,6 +271,11 @@ export function LocaleSwitcher() {
 
 ## Limitations
 
+- **Focus ring under 3:1 in light theme** — the shared focus indicator is
+  visible but under the WCAG 2.2 AA 3:1 non-text contrast target against white,
+  and the axe suite can't catch it: jsdom applies no stylesheet, so axe skips
+  `color-contrast`. Fix tracked in
+  [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` only for bare-code pills** — a pill with no `label` shows the
   locale code and carries that locale's `lang`, so the tag is read in its own
   language. A pill you give a `label` leaves `lang` off: that text is in

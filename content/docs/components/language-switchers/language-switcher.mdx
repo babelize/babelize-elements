@@ -330,16 +330,24 @@ scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
 
 ## Limitations
 
+- **Focus ring under 3:1 in light theme** — the shared focus indicator is
+  visible but under the WCAG 2.2 AA 3:1 non-text contrast target against white,
+  and the axe suite can't catch it: jsdom applies no stylesheet, so axe skips
+  `color-contrast`. Fix tracked in
+  [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` only for native names** — with `label="native"` and no custom
   `label` on the entry, each option carries the full tag of the locale it
   selects, so screen readers pronounce "Deutsch" in German and "العربية" in
-  Arabic. English labels (the default) and caller-supplied labels leave `lang`
-  off, because that text is not in the locale's language.
+  Arabic — unless the name comes from `Intl` without data for that language and
+  lands on English, which the tag cannot correct. English labels (the default)
+  and caller-supplied labels leave `lang` off, because that text is not in the
+  locale's language; with no tag it inherits the page's language instead.
 - **Type-ahead only with the search field off** — with `searchable={false}`
   (roving focus) a run of printable characters jumps to the next option whose
   name starts with it, wrapping at both ends, with a 700 ms typing buffer.
-  With search on, those keystrokes filter the list instead, as in any ARIA
-  combobox.
+  Space is not part of a run: it selects the highlighted option and closes the
+  list instead of extending the prefix. With search on, those keystrokes filter
+  the list instead, as in any ARIA combobox.
 
 ## Features
 

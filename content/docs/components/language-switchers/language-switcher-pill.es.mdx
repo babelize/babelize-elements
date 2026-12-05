@@ -269,6 +269,7 @@ export function LocaleSwitcher() {
 
 ## Limitaciones [#limitations]
 
+- **Anillo de foco por debajo de 3:1 en el tema claro** — el indicador de foco compartido es visible, pero queda por debajo del objetivo de contraste no textual de 3:1 (WCAG 2.2 AA 1.4.11) sobre blanco, y la suite de axe no lo detecta: jsdom no aplica hojas de estilo, así que axe omite `color-contrast`. Arreglo registrado en [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` solo para píldoras con código** — una píldora sin `label` muestra el código de la locale y lleva el `lang` de esa locale, así que la etiqueta se lee en su propio idioma. Una píldora a la que pases un `label` deja `lang` vacío: ese texto está en el idioma en que lo hayas escrito.
 - **La escritura rápida confirma al moverse** — una letra escrita salta a _y selecciona_ la siguiente píldora cuya etiqueta empiece por ella (type-ahead del grupo de radios WAI-ARIA; envuelve en ambos extremos con un búfer de 700 ms). Como en cualquier grupo de radios, moverse es seleccionar: no hay estado de «reservar» el resaltado sin cambiar la selección.
 
