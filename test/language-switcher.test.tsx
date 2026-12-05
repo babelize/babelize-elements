@@ -531,6 +531,19 @@ describe("LanguageSwitcher accessibility", () => {
     expect(french).toHaveAttribute("lang", "fr");
   });
 
+  it("leaves lang off options whose content comes from renderOption (issue #94)", async () => {
+    // renderOption replaces whatever the component would have shown, so the
+    // component can no longer know the language of the text inside the row.
+    render(
+      <LanguageSwitcher locales={[{ code: "de" }]} label="native" renderOption={() => "German"} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german] = screen.getAllByRole("option");
+    expect(german).toHaveTextContent("German");
+    expect(german).not.toHaveAttribute("lang");
+  });
+
   it("announces the search result count through a live region", async () => {
     render(<LanguageSwitcher locales={locales} />);
     const status = screen.getByRole("status");

@@ -418,10 +418,15 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
                         aria-selected={isCurrent}
                         /* `lang` only when the text really is in that language:
                            native names are written in the locale's own language,
-                           but English labels (the default) and caller-supplied
-                           `l.label` are not — tagging them would make screen
-                           readers pronounce English words with foreign rules. */
-                        lang={labelMode === "native" && l.label === undefined ? l.code : undefined}
+                           but English labels (the default), caller-supplied
+                           `l.label`, and `renderOption` output are not — tagging
+                           them would make screen readers pronounce English words
+                           with foreign rules. */
+                        lang={
+                          labelMode === "native" && l.label === undefined && !renderOption
+                            ? l.code
+                            : undefined
+                        }
                         dir={itemDir}
                         onClick={() => nav.select(index)}
                         {...nav.optionProps(index)}
