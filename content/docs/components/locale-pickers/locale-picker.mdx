@@ -161,6 +161,19 @@ announced through `aria-activedescendant`.
 | `Escape`                         | Close the popup and return focus to the trigger               |
 | Typing                           | Filter by name or code; the highlight restarts at the top     |
 
+## Limitations
+
+- **`lang` only for native names** — with `label="native"` each option carries
+  the full tag of the locale it selects (for example `en-IN`), and the displayed
+  name is written in that tag's language, so screen readers pronounce it
+  correctly. The default `label="english"` leaves `lang` off: English names are
+  English whatever the tag says, so tagging them would only mispronounce them.
+- **Type-ahead only with the search field off** — with `searchable={false}`
+  (roving focus) a run of printable characters jumps to the next region whose
+  name starts with it, wrapping at both ends, with a 700 ms typing buffer.
+  With search on, those keystrokes filter the list instead, as in any ARIA
+  combobox.
+
 ## Features
 
 - **Derived defaults** — currency, date format, number format, and first day of week, resolved live through `Intl`

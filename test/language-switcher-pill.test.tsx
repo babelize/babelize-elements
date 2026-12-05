@@ -251,3 +251,98 @@ describe("LanguageSwitcherPill", () => {
     expect(english.querySelector('[data-slot="indicator"]')).toHaveClass("ind-x");
   });
 });
+
+describe("LanguageSwitcherPill accessibility", () => {
+  it("tags a pill with its locale only when the pill shows the bare code (issue #94)", () => {
+    render(
+      <LanguageSwitcherPill
+        locales={[{ code: "de" }, { code: "fr", label: "Français" }, { code: "ar", rtl: true }]}
+      />,
+    );
+
+    // No label: the pill shows the code, which is the locale's own tag.
+    expect(screen.getByRole("radio", { name: "de" })).toHaveAttribute("lang", "de");
+    expect(screen.getByRole("radio", { name: "ar" })).toHaveAttribute("lang", "ar");
+    // Caller-supplied text: its language is the caller's business, so an
+    // inherited `lang` must not claim otherwise.
+    expect(screen.getByRole("radio", { name: "Français" })).not.toHaveAttribute("lang");
+  });
+
+  it("jumps to the pill matching a typed letter", async () => {
+    const onLocaleChange = vi.fn();
+    render(<LanguageSwitcherPill locales={locales} onLocaleChange={onLocaleChange} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("f");
+
+    expect(onLocaleChange).toHaveBeenCalledWith("fr");
+    expect(screen.getByRole("radio", { name: "Français" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Français" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("cycles through pills sharing a first letter", async () => {
+    // A repeated "e" is a cycle request, not the literal run "ee": English →
+    // Estonian → Español → English.
+    const shared = [
+      { code: "en", label: "English" },
+      { code: "et", label: "Estonian" },
+      { code: "es", label: "Español" },
+    ];
+    render(<LanguageSwitcherPill locales={shared} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Estonian" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "English" })).toHaveFocus();
+  });
+
+  it("keeps cycling when a later pill also starts with the repeated letter", async () => {
+    // "Eesti" really does start with "ee", so a full-run match would pin the
+    // selection there instead of advancing to Español.
+    const shared = [
+      { code: "en", label: "English" },
+      { code: "et", label: "Eesti" },
+      { code: "es", label: "Español" },
+    ];
+    render(<LanguageSwitcherPill locales={shared} />);
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Eesti" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
+    await userEvent.keyboard("e");
+    expect(screen.getByRole("radio", { name: "English" })).toHaveFocus();
+  });
+
+  it("matches a mixed run against the whole label", async () => {
+    // "es" must not be read as two cycle presses: only Español starts with it.
+    render(
+      <LanguageSwitcherPill
+        locales={[
+          { code: "en", label: "English" },
+          { code: "es", label: "Español" },
+          { code: "et", label: "Eesti" },
+        ]}
+      />,
+    );
+    screen.getByRole("radio", { name: "English" }).focus();
+
+    await userEvent.keyboard("es");
+
+    expect(screen.getByRole("radio", { name: "Español" })).toHaveFocus();
+  });
+
+  it("activates the focused pill with Space", async () => {
+    const onLocaleChange = vi.fn();
+    render(<LanguageSwitcherPill locales={locales} onLocaleChange={onLocaleChange} />);
+    screen.getByRole("radio", { name: "Français" }).focus();
+
+    await userEvent.keyboard(" ");
+
+    expect(onLocaleChange).toHaveBeenCalledWith("fr");
+  });
+});

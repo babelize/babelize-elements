@@ -16,11 +16,13 @@ function Harness({
   strategy,
   open = true,
   initialIndex,
+  labels,
 }: {
   count: number;
   strategy?: ListboxStrategy;
   open?: boolean;
   initialIndex?: number;
+  labels?: string[];
 }) {
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const nav = useListboxNavigation({
@@ -28,6 +30,9 @@ function Harness({
     open,
     strategy,
     initialIndex,
+    // Without a label source the hook cannot match typed characters, so
+    // type-ahead stays off — the default for consumers that never opt in.
+    getOptionLabel: labels ? (index) => labels[index] ?? "" : undefined,
     onClose: () => {},
     onSelect: () => {},
     triggerRef: () => triggerRef.current,
@@ -186,6 +191,75 @@ describe("useListboxNavigation", () => {
 
       expect(option).toHaveAttribute("data-active", "true");
       expect(scroller.scrollTop).toBe(0);
+    });
+  });
+
+  describe("type-ahead", () => {
+    const labels = ["Amber", "Azure", "Atlas"];
+    const trigger = () => screen.getByRole("button", { name: "trigger" });
+
+    it("jumps to the next matching option and cycles through the matches", async () => {
+      render(<Harness count={3} strategy="roving" labels={labels} initialIndex={0} />);
+      trigger().focus();
+
+      await userEvent.keyboard("a");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[1]); // Azure
+      await userEvent.keyboard("a");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[2]); // Atlas
+      await userEvent.keyboard("a");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[0]); // wraps to Amber
+    });
+
+    it("matches on the whole typed run, not just the last key", async () => {
+      // "b" alone would land on "Bark"; only the run "ab" keeps "Abbe" active.
+      render(<Harness count={2} strategy="roving" labels={["Bark", "Abbe"]} initialIndex={0} />);
+      trigger().focus();
+
+      await userEvent.keyboard("ab");
+
+      expect(screen.getAllByRole("option")[1]).toHaveAttribute("data-active", "true");
+    });
+
+    it("cycles on a repeated letter even when a label starts with the double letter", async () => {
+      // "Eesti" really does start with "ee": matching the literal run would
+      // pin the highlight there instead of advancing to Español.
+      render(
+        <Harness
+          count={3}
+          strategy="roving"
+          labels={["English", "Eesti", "Español"]}
+          initialIndex={0}
+        />,
+      );
+      trigger().focus();
+
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[1]); // Eesti
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[2]); // Español
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[0]); // wraps
+    });
+
+    it("leaves printable keys alone under activedescendant focus", async () => {
+      render(<Harness count={3} labels={labels} />);
+      searchBox().focus();
+      const before = searchBox().getAttribute("aria-activedescendant");
+
+      await userEvent.keyboard("a");
+
+      expect(searchBox()).toHaveAttribute("aria-activedescendant", before);
+      expect(screen.getAllByRole("option")[0]).toHaveAttribute("data-active", "true");
+    });
+
+    it("ignores printable keys when no label source is wired up", async () => {
+      render(<Harness count={3} strategy="roving" />);
+      trigger().focus();
+
+      await userEvent.keyboard("a");
+
+      expect(document.activeElement).toBe(trigger());
+      expect(screen.getAllByRole("option")[0]).toHaveAttribute("data-active", "true");
     });
   });
 });

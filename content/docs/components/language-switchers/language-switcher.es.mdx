@@ -320,6 +320,11 @@ El popup sigue el patrón combobox de WAI-ARIA: el foco permanece en el campo de
 
 El resaltado se mantiene en la fila en la que apareció al abrir el menú: la lista se desplaza por debajo, como un menú nativo, y la página nunca se desplaza. Pasa `maxHeight` para cambiar la altura de la lista antes de que empiece a desplazarse.
 
+## Limitaciones [#limitations]
+
+- **`lang` solo para nombres nativos** — con `label="native"` y sin un `label` personalizado en la entrada, cada opción lleva la etiqueta completa de la locale que selecciona, así que los lectores de pantalla pronuncian «Deutsch» en alemán y «العربية» en árabe. Las etiquetas en inglés (el predeterminado) y las etiquetas que pases tú dejan `lang` vacío, porque ese texto no está en el idioma de la locale.
+- **Escritura rápida solo con el campo de búsqueda desactivado** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de escritura de 700 ms. Con la búsqueda activada, esas pulsaciones filtran la lista en su lugar, como en cualquier combobox ARIA.
+
 ## Características [#features]
 
 - **Sin configuración** — basta con pasar los códigos; las etiquetas y banderas se resuelven automáticamente

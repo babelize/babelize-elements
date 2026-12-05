@@ -156,6 +156,11 @@ El popup sigue el patrón combobox de WAI-ARIA: el foco permanece en el campo de
 | `Escape`                          | Cierra el popup y devuelve el foco al disparador                |
 | Escritura                         | Filtra por nombre o código; el resaltado vuelve al principio    |
 
+## Limitaciones [#limitations]
+
+- **`lang` solo para nombres nativos** — con `label="native"` cada opción lleva la etiqueta completa de la locale que selecciona (por ejemplo `en-IN`) y el nombre mostrado está escrito en el idioma de esa etiqueta, así que los lectores de pantalla lo pronuncian bien. El predeterminado `label="english"` deja `lang` vacío: los nombres en inglés son ingleses sea cual sea la etiqueta, así que etiquetarlos solo los haría pronunciar mal.
+- **Escritura rápida solo con el campo de búsqueda desactivado** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente región cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de escritura de 700 ms. Con la búsqueda activada, esas pulsaciones filtran la lista en su lugar, como en cualquier combobox ARIA.
+
 ## Características [#features]
 
 - **Valores predeterminados derivados** — moneda, formato de fecha, formato de número y primer día de la semana, resueltos en tiempo real mediante `Intl`

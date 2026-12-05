@@ -328,6 +328,19 @@ The highlight stays on the row where it appeared when the menu opened — the
 list scrolls beneath it, like a native menu — and the page itself never
 scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
 
+## Limitations
+
+- **`lang` only for native names** — with `label="native"` and no custom
+  `label` on the entry, each option carries the full tag of the locale it
+  selects, so screen readers pronounce "Deutsch" in German and "العربية" in
+  Arabic. English labels (the default) and caller-supplied labels leave `lang`
+  off, because that text is not in the locale's language.
+- **Type-ahead only with the search field off** — with `searchable={false}`
+  (roving focus) a run of printable characters jumps to the next option whose
+  name starts with it, wrapping at both ends, with a 700 ms typing buffer.
+  With search on, those keystrokes filter the list instead, as in any ARIA
+  combobox.
+
 ## Features
 
 - **Zero-config** — just pass codes, labels and flags are auto-resolved
