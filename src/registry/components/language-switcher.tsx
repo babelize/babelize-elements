@@ -33,12 +33,15 @@ export interface LanguageSwitcherLabels {
   current: (name: string) => string;
   /**
    * Search result count announced to screen readers
-   * (default: "0 results", "1 result", or "{count} results")
+   * (default: "0 results", "1 result", or "{count} results").
+   *
+   * Optional: `labels` is a `Partial`, and a consumer's fully built labels
+   * object must keep compiling when a key is added.
    */
-  results: (count: number) => string;
+  results?: (count: number) => string;
 }
 
-const DEFAULT_LABELS: LanguageSwitcherLabels = {
+const DEFAULT_LABELS: Required<LanguageSwitcherLabels> = {
   searchPlaceholder: "Search languages...",
   searchLabel: "Search languages",
   clearSearch: "Clear search",
@@ -201,7 +204,9 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
 
     React.useImperativeHandle(forwardedRef, () => ref.current as HTMLDivElement);
 
-    const text: LanguageSwitcherLabels = {
+    // Every key is filled in below, so the resolved text is complete even
+    // though the public `labels` shape marks `results` optional.
+    const text: Required<LanguageSwitcherLabels> = {
       searchPlaceholder:
         searchPlaceholder ?? labels?.searchPlaceholder ?? DEFAULT_LABELS.searchPlaceholder,
       searchLabel: labels?.searchLabel ?? DEFAULT_LABELS.searchLabel,
@@ -411,7 +416,12 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
                         type="button"
                         role="option"
                         aria-selected={isCurrent}
-                        lang={l.code}
+                        /* `lang` only when the text really is in that language:
+                           native names are written in the locale's own language,
+                           but English labels (the default) and caller-supplied
+                           `l.label` are not — tagging them would make screen
+                           readers pronounce English words with foreign rules. */
+                        lang={labelMode === "native" && l.label === undefined ? l.code : undefined}
                         dir={itemDir}
                         onClick={() => nav.select(index)}
                         {...nav.optionProps(index)}

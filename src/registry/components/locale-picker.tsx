@@ -59,12 +59,15 @@ export interface LocalePickerLabels {
   weekStart: string;
   /**
    * Search result count announced to screen readers
-   * (default: "0 results", "1 result", or "{count} results")
+   * (default: "0 results", "1 result", or "{count} results").
+   *
+   * Optional: `labels` is a `Partial`, and a consumer's fully built labels
+   * object must keep compiling when a key is added.
    */
-  results: (count: number) => string;
+  results?: (count: number) => string;
 }
 
-const DEFAULT_LABELS: LocalePickerLabels = {
+const DEFAULT_LABELS: Required<LocalePickerLabels> = {
   searchPlaceholder: "Search regions...",
   searchLabel: "Search regions",
   clearSearch: "Clear search",
@@ -514,7 +517,9 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
     const active = canonicalize(locale);
     const region = regionOf(active);
 
-    const text: LocalePickerLabels = {
+    // Every key is filled in below, so the resolved text is complete even
+    // though the public `labels` shape marks `results` optional.
+    const text: Required<LocalePickerLabels> = {
       searchPlaceholder:
         searchPlaceholder ?? labels?.searchPlaceholder ?? DEFAULT_LABELS.searchPlaceholder,
       searchLabel: labels?.searchLabel ?? DEFAULT_LABELS.searchLabel,
@@ -760,7 +765,10 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
                         type="button"
                         role="option"
                         aria-selected={isCurrent}
-                        lang={option.code}
+                        /* `lang` only for native names: English labels (the
+                           default) are not in the locale's language, so tagging
+                           them would mispronounce them. */
+                        lang={labelMode === "native" ? option.code : undefined}
                         dir={option.rtl ? "rtl" : "ltr"}
                         data-locale={option.code}
                         onClick={() => nav.select(index)}

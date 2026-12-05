@@ -166,9 +166,10 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
     /**
      * Extends the type-ahead run with `key` and moves to — and selects — the
      * next pill whose label starts with it, wrapping from after the focused
-     * pill so a repeated character cycles through the matches. A run that
-     * matches nothing falls back to just the latest character. Shares the
-     * timeout with the listbox hook's type-ahead.
+     * pill. One character repeated (`ee`) searches on that character alone, so
+     * repeated presses cycle through the matches; a mixed run keeps full-prefix
+     * matching. A run that matches nothing falls back to just the latest
+     * character. Shares the timeout with the listbox hook's type-ahead.
      */
     const runTypeahead = (key: string, from: number): void => {
       const state = typeaheadRef.current;
@@ -186,8 +187,12 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
         }
         return -1;
       };
-      let next = find(state.buffer.toLowerCase());
-      if (next < 0 && state.buffer.length > 1) {
+      // One character repeated (`ee`) asks for the next match, not the literal
+      // prefix `ee` — which would land back on the pill already selected.
+      const cycling = /^(.)\1*$/.test(state.buffer);
+      const query = cycling ? state.buffer.slice(-1) : state.buffer;
+      let next = find(query.toLowerCase());
+      if (next < 0 && !cycling && state.buffer.length > 1) {
         state.buffer = key;
         next = find(key.toLowerCase());
       }
@@ -274,7 +279,9 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
                     buttonRefs.current[index] = element;
                   }}
                   dir={isLocaleRtl(item) ? "rtl" : "ltr"}
-                  lang={item.code}
+                  /* `lang` only when the pill shows the bare code — a caller
+                     label is text in whatever language the caller wrote. */
+                  lang={item.label === undefined ? item.code : undefined}
                   type="button"
                   role="radio"
                   aria-checked={isActive}

@@ -505,6 +505,32 @@ describe("LanguageSwitcher accessibility", () => {
     expect(arabic).toHaveAttribute("lang", "ar");
   });
 
+  it("leaves lang off the default English labels (issue #94)", async () => {
+    // Out of the box the names are English, so tagging them with the locale
+    // would have screen readers pronounce English words with foreign rules.
+    render(<LanguageSwitcher locales={[{ code: "de" }, { code: "ar" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, arabic] = screen.getAllByRole("option");
+    expect(german).toHaveTextContent("German");
+    expect(german).not.toHaveAttribute("lang");
+    expect(arabic).not.toHaveAttribute("lang");
+  });
+
+  it("leaves lang off a caller-supplied label even in native mode (issue #94)", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "de", label: "German" }, { code: "fr" }]}
+        label="native"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, french] = screen.getAllByRole("option");
+    expect(german).not.toHaveAttribute("lang");
+    expect(french).toHaveAttribute("lang", "fr");
+  });
+
   it("announces the search result count through a live region", async () => {
     render(<LanguageSwitcher locales={locales} />);
     const status = screen.getByRole("status");
