@@ -220,6 +220,27 @@ describe("useListboxNavigation", () => {
       expect(screen.getAllByRole("option")[1]).toHaveAttribute("data-active", "true");
     });
 
+    it("cycles on a repeated letter even when a label starts with the double letter", async () => {
+      // "Eesti" really does start with "ee": matching the literal run would
+      // pin the highlight there instead of advancing to Español.
+      render(
+        <Harness
+          count={3}
+          strategy="roving"
+          labels={["English", "Eesti", "Español"]}
+          initialIndex={0}
+        />,
+      );
+      trigger().focus();
+
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[1]); // Eesti
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[2]); // Español
+      await userEvent.keyboard("e");
+      expect(document.activeElement).toBe(screen.getAllByRole("option")[0]); // wraps
+    });
+
     it("leaves printable keys alone under activedescendant focus", async () => {
       render(<Harness count={3} labels={labels} />);
       searchBox().focus();
