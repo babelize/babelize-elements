@@ -163,25 +163,33 @@ announced through `aria-activedescendant`.
 
 ## Limitations
 
-- **Focus ring under 3:1 in light theme** — the shared focus indicator is
-  visible but under the WCAG 2.2 AA 3:1 non-text contrast target against white,
-  and the axe suite can't catch it: jsdom applies no stylesheet, so axe skips
-  `color-contrast`. Fix tracked in
-  [#108](https://github.com/babelize/babelize-elements/issues/108).
-- **`lang` only for native names** — with `label="native"` each option carries
-  the full tag of the locale it selects (for example `en-IN`), and the displayed
-  name is written in that tag's language, so screen readers pronounce it
-  correctly — unless `Intl.DisplayNames` has no name in that language and
-  returns an English one, which the tag cannot correct. The default
+- **Focus ring now meets 3:1 in docs theme** — the shared `ring-ring/50` focus
+  indicator reaches 3.06:1 against white in the docs' light theme (measured
+  `--ring: #003322` → `ring-ring/50` = `rgb(128, 153, 145)`). Axe still cannot
+  catch a deficient ring in _consumer_ themes because **axe-core has no WCAG
+  1.4.11 non-text rule** — jsdom applies no stylesheet, so axe skips
+  `color-contrast` entirely. The component uses the shared `--ring` token;
+  consumers must ensure their own `--ring` yields ≥3:1 at 50% opacity. Fix
+  tracked in [#108](https://github.com/babelize/babelize-elements/issues/108)
+  → **closed/fixed** for the docs theme.
+- **`lang` only for native names from the built-in table** — with
+  `label="native"` each option carries the full tag of the locale it selects
+  (for example `en-IN`), and the displayed name is written in that tag's
+  language, so screen readers pronounce it correctly — unless
+  `Intl.DisplayNames` has no name in that language and falls back to English
+  (e.g. `tlh` → "Klingon" resolved via `en-IN`), which the tag cannot correct;
+  such cases have `localized=false` and omit `lang`. The default
   `label="english"` leaves `lang` off: English names are English whatever the
   tag says, so tagging them would only mispronounce them; with no tag the text
   inherits the page's language instead.
-- **Type-ahead only with the search field off** — with `searchable={false}`
-  (roving focus) a run of printable characters jumps to the next region whose
-  name starts with it, wrapping at both ends, with a 700 ms typing buffer.
-  Space is not part of a run: it selects the highlighted region and closes the
-  list instead of extending the prefix. With search on, those keystrokes filter
-  the list instead, as in any ARIA combobox.
+- **Type-ahead cycles on repeated key; different chars extend prefix** — with
+  `searchable={false}` (roving focus) a run of printable characters jumps to the
+  next region whose name starts with it, wrapping at both ends, with a 700 ms
+  typing buffer. Repeating the same key (`eee…`) cycles through that character's
+  matches; a mixed run (`ger…`) extends the prefix. Space is not part of a run:
+  it selects the highlighted region and closes the list instead of extending the
+  prefix. With search on, those keystrokes filter the list instead, as in any
+  ARIA combobox.
 
 ## Features
 

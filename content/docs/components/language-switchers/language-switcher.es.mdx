@@ -113,28 +113,29 @@ export function LocaleSwitcher() {
 
 ## Props [#props]
 
-| Prop                | Tipo                                  | Obligatorio | Descripción                                                                                        |
-| ------------------- | ------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| `locales`           | `Locale[]`                            | Sí          | Array de configuraciones regionales disponibles; solo `code` es obligatorio                        |
-| `value`             | `string`                              | No          | Código de configuración regional seleccionado: pásalo para controlar el componente                 |
-| `defaultValue`      | `string`                              | No          | Código de idioma seleccionado inicialmente (predeterminado: código del primer idioma)              |
-| `onValueChange`     | `(code: string) => void`              | No          | Callback que se ejecuta cuando cambia la configuración regional                                    |
-| `label`             | `"native" \| "english"`               | No          | Etiquetas visibles en el idioma nativo o en inglés (predeterminado: `"english"`)                   |
-| `showFlags`         | `boolean`                             | No          | Muestra los emojis de bandera (predeterminado: `false`)                                            |
-| `maxHeight`         | `number \| string`                    | No          | Altura máxima de la lista de opciones con desplazamiento (predeterminado: `"15rem"`)               |
-| `showCode`          | `boolean`                             | No          | Muestra el código de configuración regional junto a cada opción (predeterminado: `false`)          |
-| `variant`           | `"outline" \| "ghost" \| "secondary"` | No          | Estilo del disparador (predeterminado: `"outline"`)                                                |
-| `size`              | `"sm" \| "default" \| "lg"`           | No          | Tamaño del disparador (predeterminado: `"default"`)                                                |
-| `align`             | `"start" \| "end"`                    | No          | Borde del disparador con el que se alinea el menú (predeterminado: `"start"`)                      |
-| `side`              | `"top" \| "bottom"`                   | No          | Lado preferido del menú; cambia de lado si no hay espacio (predeterminado: `"bottom"`)             |
-| `searchable`        | `boolean`                             | No          | Muestra el campo de búsqueda (predeterminado: `true`)                                              |
-| `searchPlaceholder` | `string`                              | No          | Marcador de posición de la búsqueda (predeterminado: `"Search languages..."`)                      |
-| `emptyMessage`      | `ReactNode`                           | No          | Se muestra cuando la búsqueda no coincide con nada (predeterminado: `"No languages found."`)       |
-| `labels`            | `Partial<LanguageSwitcherLabels>`     | No          | Sustituye el texto de interfaz en inglés integrado (consulta más abajo)                            |
-| `disabled`          | `boolean`                             | No          | Desactiva el disparador                                                                            |
-| `renderOption`      | `(locale, state) => ReactNode`        | No          | Sustituye el contenido de cada fila de opción; `state` tiene `selected`, `active`, `label`, `flag` |
-| `classNames`        | `LanguageSwitcherClassNames`          | No          | Clases por parte: `trigger`, `content`, `search`, `list`, `item`, `empty`                          |
-| `className`         | `string`                              | No          | Clases CSS adicionales en la raíz                                                                  |
+| Prop                | Tipo                                  | Obligatorio | Descripción                                                                                                          |
+| ------------------- | ------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `locales`           | `Locale[]`                            | Sí          | Array de configuraciones regionales disponibles; solo `code` es obligatorio                                          |
+| `value`             | `string`                              | No          | Código de configuración regional seleccionado: pásalo para controlar el componente                                   |
+| `defaultValue`      | `string`                              | No          | Código de idioma seleccionado inicialmente (predeterminado: código del primer idioma)                                |
+| `onValueChange`     | `(code: string) => void`              | No          | Callback que se ejecuta cuando cambia la configuración regional                                                      |
+| `label`             | `"native" \| "english"`               | No          | Etiquetas visibles en el idioma nativo o en inglés (predeterminado: `"english"`)                                     |
+| `showFlags`         | `boolean`                             | No          | Muestra los emojis de bandera (predeterminado: `false`)                                                              |
+| `maxHeight`         | `number \| string`                    | No          | Altura máxima de la lista de opciones con desplazamiento (predeterminado: `"15rem"`)                                 |
+| `showCode`          | `boolean`                             | No          | Muestra el código de configuración regional junto a cada opción (predeterminado: `false`)                            |
+| `variant`           | `"outline" \| "ghost" \| "secondary"` | No          | Estilo del disparador (predeterminado: `"outline"`)                                                                  |
+| `size`              | `"sm" \| "default" \| "lg"`           | No          | Tamaño del disparador (predeterminado: `"default"`)                                                                  |
+| `align`             | `"start" \| "end"`                    | No          | Borde del disparador con el que se alinea el menú (predeterminado: `"start"`)                                        |
+| `side`              | `"top" \| "bottom"`                   | No          | Lado preferido del menú; cambia de lado si no hay espacio (predeterminado: `"bottom"`)                               |
+| `searchable`        | `boolean`                             | No          | Muestra el campo de búsqueda (predeterminado: `true`)                                                                |
+| `searchPlaceholder` | `string`                              | No          | Marcador de posición de la búsqueda (predeterminado: `"Search languages..."`)                                        |
+| `emptyMessage`      | `ReactNode`                           | No          | Se muestra cuando la búsqueda no coincide con nada (predeterminado: `"No languages found."`)                         |
+| `labels`            | `Partial<LanguageSwitcherLabels>`     | No          | Sustituye el texto de interfaz en inglés integrado (consulta más abajo)                                              |
+| `disabled`          | `boolean`                             | No          | Desactiva el disparador                                                                                              |
+| `renderOption`      | `(locale, state) => ReactNode`        | No          | Sustituye el contenido de cada fila de opción; `state` tiene `selected`, `active`, `label`, `flag`                   |
+| `renderOptionText`  | `(locale) => string`                  | No          | Texto personalizado para escritura rápida (type-ahead) y filtrado de búsqueda; anula la etiqueta resuelta para ambos |
+| `classNames`        | `LanguageSwitcherClassNames`          | No          | Clases por parte: `trigger`, `content`, `search`, `list`, `item`, `empty`                                            |
+| `className`         | `string`                              | No          | Clases CSS adicionales en la raíz                                                                                    |
 
 ### Objeto de configuración regional [#locale-object]
 
@@ -322,9 +323,9 @@ El resaltado se mantiene en la fila en la que apareció al abrir el menú: la li
 
 ## Limitaciones [#limitations]
 
-- **Anillo de foco por debajo de 3:1 en el tema claro** — el indicador de foco compartido es visible, pero queda por debajo del objetivo de contraste no textual de 3:1 (WCAG 2.2 AA 1.4.11) sobre blanco, y la suite de axe no lo detecta: jsdom no aplica hojas de estilo, así que axe omite `color-contrast`. Arreglo registrado en [#108](https://github.com/babelize/babelize-elements/issues/108).
-- **`lang` solo para nombres nativos** — con `label="native"` y sin un `label` personalizado en la entrada, cada opción lleva la etiqueta completa de la locale que selecciona, así que los lectores de pantalla pronuncian «Deutsch» en alemán y «العربية» en árabe, salvo que el nombre venga de `Intl` sin datos de ese idioma y termine en inglés: la etiqueta no puede corregir eso. Las etiquetas en inglés (el predeterminado) y las etiquetas que pases tú dejan `lang` vacío, porque ese texto no está en el idioma de la locale; sin etiqueta, el texto hereda el idioma de la página.
-- **Escritura rápida solo con el campo de búsqueda desactivado** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de escritura de 700 ms. La barra espaciadora no forma parte de la serie: selecciona la opción resaltada y cierra la lista en lugar de prolongar el prefijo. Con la búsqueda activada, esas pulsaciones filtran la lista en su lugar, como en cualquier combobox ARIA.
+- **El anillo de foco ahora cumple 3:1 en el tema de la documentación** — el indicador de foco compartido `ring-ring/50` alcanza 3,06:1 contra blanco en el tema claro de la documentación (medido `--ring: #003322` → `ring-ring/50` = `rgb(128, 153, 145)`). Axe sigue sin poder detectar un anillo deficiente en temas de _consumidores_ porque **axe-core no tiene regla WCAG 1.4.11 no textual** — jsdom no aplica hojas de estilo, así que axe omite `color-contrast` por completo. El componente usa el token compartido `--ring`; los consumidores deben asegurar que su propio `--ring` rinda ≥3:1 al 50% de opacidad. Arreglo en [#108](https://github.com/babelize/babelize-elements/issues/108) → **cerrado/solucionado** para el tema de la documentación.
+- **`lang` solo para nombres nativos de la tabla integrada** — con `label="native"` y sin `label` personalizado en la entrada, cada opción lleva la etiqueta completa de la locale que selecciona, así que los lectores de pantalla pronuncian «Deutsch» en alemán y «العربية» en árabe — salvo que el nombre venga de `Intl.DisplayNames` sin datos para ese idioma y caiga en inglés (p. ej. `tlh` → «Klingon» resuelto vía `en-IN`), lo que la etiqueta no puede corregir; esos casos tienen `localized=false` y omiten `lang`. Las etiquetas en inglés (el predeterminado), las etiquetas que pases tú y la salida de `renderOption` dejan `lang` vacío porque ese texto no está en el idioma de la locale; sin etiqueta, el texto hereda el idioma de la página. La excepción de `renderOption` también se aplica a `renderOptionText`.
+- **La escritura rápida repite al pulsar la misma tecla; caracteres distintos extienden el prefijo** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de 700 ms. Repetir la misma tecla (`eee…`) recorre las coincidencias de ese carácter; una serie mixta (`ger…`) extiende el prefijo. La barra espaciadora no forma parte de la serie: selecciona la opción resaltada y cierra la lista en lugar de prolongar el prefijo. Con la búsqueda activada, esas pulsaciones filtran la lista, como en cualquier combobox ARIA.
 
 ## Características [#features]
 

@@ -271,19 +271,25 @@ export function LocaleSwitcher() {
 
 ## Limitations
 
-- **Focus ring under 3:1 in light theme** — the shared focus indicator is
-  visible but under the WCAG 2.2 AA 3:1 non-text contrast target against white,
-  and the axe suite can't catch it: jsdom applies no stylesheet, so axe skips
-  `color-contrast`. Fix tracked in
-  [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **Focus ring now meets 3:1 in docs theme** — the shared `ring-ring/50` focus
+  indicator reaches 3.06:1 against white in the docs' light theme (measured
+  `--ring: #003322` → `ring-ring/50` = `rgb(128, 153, 145)`). Axe still cannot
+  catch a deficient ring in _consumer_ themes because **axe-core has no WCAG
+  1.4.11 non-text rule** — jsdom applies no stylesheet, so axe skips
+  `color-contrast` entirely. The component uses the shared `--ring` token;
+  consumers must ensure their own `--ring` yields ≥3:1 at 50% opacity. Fix
+  tracked in [#108](https://github.com/babelize/babelize-elements/issues/108)
+  → **closed/fixed** for the docs theme.
 - **`lang` only for bare-code pills** — a pill with no `label` shows the
   locale code and carries that locale's `lang`, so the tag is read in its own
   language. A pill you give a `label` leaves `lang` off: that text is in
   whatever language you wrote it in.
 - **Type-ahead commits as it moves** — a typed letter jumps to _and selects_
   the next pill whose label starts with it (WAI-ARIA radio-group type-ahead),
-  wrapping at both ends with a 700 ms typing buffer. Like any radio group,
-  moving is selecting: there is no highlight-without-change state.
+  wrapping at both ends with a 700 ms typing buffer. Repeating the same key
+  (`eee…`) cycles through that character's matches; a mixed run (`ger…`)
+  extends the prefix. Like any radio group, moving is selecting: there is no
+  highlight-without-change state.
 
 ## RTL Support
 
