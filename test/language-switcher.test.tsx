@@ -490,3 +490,121 @@ describe("LanguageSwitcher labels", () => {
     expect(screen.queryByText("No languages found.")).not.toBeInTheDocument();
   });
 });
+
+describe("LanguageSwitcher accessibility", () => {
+  const searchBox = () => screen.getByRole("combobox", { name: "Search languages" });
+
+  it("tags each option with the locale it selects (issue #94)", async () => {
+    render(<LanguageSwitcher locales={[{ code: "de" }, { code: "ar" }]} label="native" />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, arabic] = screen.getAllByRole("option");
+    // Screen readers pronounce "Deutsch" in German, "العربية" in Arabic.
+    expect(german).toHaveAttribute("lang", "de");
+    expect(german).toHaveTextContent("Deutsch");
+    expect(arabic).toHaveAttribute("lang", "ar");
+  });
+
+  it("leaves lang off the default English labels (issue #94)", async () => {
+    // Out of the box the names are English, so tagging them with the locale
+    // would have screen readers pronounce English words with foreign rules.
+    render(<LanguageSwitcher locales={[{ code: "de" }, { code: "ar" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, arabic] = screen.getAllByRole("option");
+    expect(german).toHaveTextContent("German");
+    expect(german).not.toHaveAttribute("lang");
+    expect(arabic).not.toHaveAttribute("lang");
+  });
+
+  it("leaves lang off a caller-supplied label even in native mode (issue #94)", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "de", label: "German" }, { code: "fr" }]}
+        label="native"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german, french] = screen.getAllByRole("option");
+    expect(german).not.toHaveAttribute("lang");
+    expect(french).toHaveAttribute("lang", "fr");
+  });
+
+  it("leaves lang off options whose content comes from renderOption (issue #94)", async () => {
+    // renderOption replaces whatever the component would have shown, so the
+    // component can no longer know the language of the text inside the row.
+    render(
+      <LanguageSwitcher locales={[{ code: "de" }]} label="native" renderOption={() => "German"} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    const [german] = screen.getAllByRole("option");
+    expect(german).toHaveTextContent("German");
+    expect(german).not.toHaveAttribute("lang");
+  });
+
+  it("announces the search result count through a live region", async () => {
+    render(<LanguageSwitcher locales={locales} />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    expect(status).toHaveTextContent("3 results");
+
+    await userEvent.type(searchBox(), "ar");
+    expect(status).toHaveTextContent("1 result");
+
+    await userEvent.type(searchBox(), "zz");
+    expect(status).toHaveTextContent("0 results");
+
+    await userEvent.keyboard("{Escape}");
+    expect(status.textContent).toBe("");
+  });
+
+  it("jumps between options with letter keys when the search field is off", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "en" }, { code: "es" }, { code: "et" }]}
+        label="native"
+        searchable={false}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+
+    // Native names English, Español, Eesti — all start with "e", so each key
+    // cycles to the next match, wrapping at the end of the list.
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "es");
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "et");
+    await userEvent.keyboard("e");
+    expect(document.activeElement).toHaveAttribute("lang", "en");
+  });
+
+  it("opens with Space from the trigger", async () => {
+    render(<LanguageSwitcher locales={locales} />);
+    const trigger = screen.getByRole("button", { name: /Current language/ });
+    trigger.focus();
+
+    await userEvent.keyboard(" ");
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("selects the focused option with Space and returns focus to the trigger", async () => {
+    const onValueChange = vi.fn();
+    render(<LanguageSwitcher locales={locales} onValueChange={onValueChange} searchable={false} />);
+    const trigger = screen.getByRole("button", { name: /Current language/ });
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}"); // opens and roves focus onto the first option
+    expect(document.activeElement).toHaveAttribute("role", "option");
+
+    await userEvent.keyboard(" ");
+
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+});

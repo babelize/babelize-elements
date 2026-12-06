@@ -42,6 +42,22 @@ for (const definition of getRegistryIndex().items) {
         `${definition.name}: ${file.path} imports missing ${match[1]}`,
       );
     }
+    // `@/lib/<name>` resolves to the registry's `lib/<name>` item, so it must
+    // ship too — a bare-name import is otherwise invisible here (this is how a
+    // component can import a hook its registryDependencies omit). `utils` is
+    // exempt: shadcn's `init` provides it, per the note in registry.ts.
+    for (const match of file.content.matchAll(/(?:from\s*|import\s*)["']@\/lib\/([^"']+)["']/g)) {
+      const name = match[1];
+      if (name === "utils") continue;
+      assert.ok(
+        files.some((candidate) =>
+          ["", ".ts", ".tsx", "/index.ts", "/index.tsx"].some(
+            (ext) => candidate.path === `lib/${name}${ext}`,
+          ),
+        ),
+        `${definition.name}: ${file.path} imports @/lib/${name}, which its registryDependencies do not ship`,
+      );
+    }
   }
 }
-console.log("All registry relative imports resolve through shipped dependencies.");
+console.log("All registry relative and @/lib imports resolve through shipped dependencies.");

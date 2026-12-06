@@ -269,6 +269,22 @@ export function LocaleSwitcher() {
 - **End** — Move to the last language.
 - **Enter / Space** — Select the focused language.
 
+## Limitations
+
+- **Focus ring under 3:1 in light theme** — the shared focus indicator is
+  visible but under the WCAG 2.2 AA 3:1 non-text contrast target against white,
+  and the axe suite can't catch it: jsdom applies no stylesheet, so axe skips
+  `color-contrast`. Fix tracked in
+  [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **`lang` only for bare-code pills** — a pill with no `label` shows the
+  locale code and carries that locale's `lang`, so the tag is read in its own
+  language. A pill you give a `label` leaves `lang` off: that text is in
+  whatever language you wrote it in.
+- **Type-ahead commits as it moves** — a typed letter jumps to _and selects_
+  the next pill whose label starts with it (WAI-ARIA radio-group type-ahead),
+  wrapping at both ends with a 700 ms typing buffer. Like any radio group,
+  moving is selecting: there is no highlight-without-change state.
+
 ## RTL Support
 
 The component supports right-to-left languages such as Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi, and Yiddish.

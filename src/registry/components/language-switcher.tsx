@@ -31,15 +31,24 @@ export interface LanguageSwitcherLabels {
   listbox: string;
   /** Accessible label for the trigger (default: "Current language: {name}") */
   current: (name: string) => string;
+  /**
+   * Search result count announced to screen readers
+   * (default: "0 results", "1 result", or "{count} results").
+   *
+   * Optional: `labels` is a `Partial`, and a consumer's fully built labels
+   * object must keep compiling when a key is added.
+   */
+  results?: (count: number) => string;
 }
 
-const DEFAULT_LABELS: LanguageSwitcherLabels = {
+const DEFAULT_LABELS: Required<LanguageSwitcherLabels> = {
   searchPlaceholder: "Search languages...",
   searchLabel: "Search languages",
   clearSearch: "Clear search",
   emptyMessage: "No languages found.",
   listbox: "Select language",
   current: (name) => `Current language: ${name}`,
+  results: (count) => (count === 1 ? "1 result" : `${count} results`),
 };
 
 /** Per-part class overrides, merged after the defaults with `cn`. */
@@ -195,7 +204,9 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
 
     React.useImperativeHandle(forwardedRef, () => ref.current as HTMLDivElement);
 
-    const text: LanguageSwitcherLabels = {
+    // Every key is filled in below, so the resolved text is complete even
+    // though the public `labels` shape marks `results` optional.
+    const text: Required<LanguageSwitcherLabels> = {
       searchPlaceholder:
         searchPlaceholder ?? labels?.searchPlaceholder ?? DEFAULT_LABELS.searchPlaceholder,
       searchLabel: labels?.searchLabel ?? DEFAULT_LABELS.searchLabel,
@@ -209,6 +220,7 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
             : DEFAULT_LABELS.emptyMessage,
       listbox: labels?.listbox ?? DEFAULT_LABELS.listbox,
       current: labels?.current ?? DEFAULT_LABELS.current,
+      results: labels?.results ?? DEFAULT_LABELS.results,
     };
     const resolveLabel = (l: Locale) => l.label ?? getLanguageName(l.code, labelMode) ?? l.code;
     const activeLocale = locales.find((l) => l.code === locale);
@@ -235,6 +247,11 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       onSelect: (index) => {
         const picked = filtered[index];
         if (picked) setLocale(picked.code);
+      },
+      // Type-ahead (roving focus) reads the visible option labels.
+      getOptionLabel: (index) => {
+        const item = filtered[index];
+        return item ? resolveLabel(item) : "";
       },
       triggerRef: () => triggerRef.current,
     });
@@ -321,6 +338,12 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
             />
           </button>
 
+          {/* Always mounted, so every filter change lands in a live region that
+              already exists and is announced; empty while the popup is closed. */}
+          <div role="status" className="sr-only">
+            {open && searchable ? text.results(filtered.length) : ""}
+          </div>
+
           <AnimatePresence>
             {open && (
               <MenuPanel
@@ -393,6 +416,17 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
                         type="button"
                         role="option"
                         aria-selected={isCurrent}
+                        /* `lang` only when the text really is in that language:
+                           native names are written in the locale's own language,
+                           but English labels (the default), caller-supplied
+                           `l.label`, and `renderOption` output are not — tagging
+                           them would make screen readers pronounce English words
+                           with foreign rules. */
+                        lang={
+                          labelMode === "native" && l.label === undefined && !renderOption
+                            ? l.code
+                            : undefined
+                        }
                         dir={itemDir}
                         onClick={() => nav.select(index)}
                         {...nav.optionProps(index)}
