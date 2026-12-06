@@ -36,7 +36,13 @@
 - **Accessible** — keyboard support, ARIA labels, and WCAG-aware markup.
 - **Open source** — MIT-licensed, free forever, built by contributors like you.
 
-> **Need the rest of your app translated too?** Elements gives you the language switcher; [Babelize](https://www.babelize.co/?utm_source=github&utm_medium=readme&utm_campaign=elements) does the rest. It finds the hardcoded text in your React or Next.js app, wraps it in i18n calls, translates it into 90+ languages and opens a pull request you review, then keeps new strings translated on every push. Free plan, or try it locally with `npx babelize`.
+> **Need the rest of your app translated too?** Elements gives you the language switcher; Babelize does the rest. Using Claude Code, Codex or Cursor? Install the [Babelize agent skills](https://github.com/babelize/skills) and ask your agent to _"translate this app into French and German"_: it finds the hardcoded text, wires up i18n, writes the locale files and validates every placeholder. No API key needed.
+>
+> ```bash
+> npx skills add babelize/skills
+> ```
+>
+> Prefer a pull request on every push? [Babelize](https://www.babelize.co/?utm_source=github&utm_medium=readme&utm_campaign=elements) keeps new strings translated automatically. Free plan.
 
 ## Installation
 
