@@ -36,7 +36,7 @@
 - **Accessible** — keyboard support, ARIA labels, and WCAG-aware markup.
 - **Open source** — MIT-licensed, free forever, built by contributors like you.
 
-> **Need the rest of your app translated too?** Elements gives you the language switcher; Babelize does the rest. Using Claude Code, Codex or Cursor? Install the [Babelize agent skills](https://github.com/babelize/skills) and ask your agent to *"translate this app into French and German"*: it finds the hardcoded text, wires up i18n, writes the locale files and validates every placeholder. No API key needed.
+> **Need the rest of your app translated too?** Elements gives you the language switcher; Babelize does the rest. Using Claude Code, Codex or Cursor? Install the [Babelize agent skills](https://github.com/babelize/skills) and ask your agent to _"translate this app into French and German"_: it finds the hardcoded text, wires up i18n, writes the locale files and validates every placeholder. No API key needed.
 >
 > ```bash
 > npx skills add babelize/skills
