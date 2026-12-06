@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useControllableState } from "@/lib/use-controllable-state";
 import { useListboxNavigation } from "@/lib/use-listbox-navigation";
 import type { Locale } from "./types";
-import { getFlag, getLanguageName, isRtl } from "./locale-data";
+import { getFlag, getLanguageName, isRtl, resolveLanguageName } from "./locale-data";
 
 export type { Locale };
 
@@ -122,6 +122,12 @@ export interface LanguageSwitcherProps extends Omit<
   disabled?: boolean;
   /** Replace the content of each option row. The row keeps its button, role and state. */
   renderOption?: (locale: Locale, state: LanguageSwitcherOptionState) => React.ReactNode;
+  /**
+   * Custom text for type-ahead and search filtering. When provided, this text is
+   * used instead of the resolved label for both the roving-focus type-ahead
+   * (searchable={false}) and the search field filter (searchable={true}).
+   */
+  renderOptionText?: (locale: Locale) => string;
   /** Per-part class overrides */
   classNames?: LanguageSwitcherClassNames;
 }
@@ -182,6 +188,7 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       labels,
       disabled = false,
       renderOption,
+      renderOptionText,
       classNames,
       className,
       onKeyDown,
@@ -223,12 +230,16 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       results: labels?.results ?? DEFAULT_LABELS.results,
     };
     const resolveLabel = (l: Locale) => l.label ?? getLanguageName(l.code, labelMode) ?? l.code;
+    // Text used for type-ahead (roving focus) AND search filtering.
+    // renderOptionText takes precedence; otherwise falls back to resolved label.
+    const resolveOptionText = (l: Locale) => renderOptionText?.(l) ?? resolveLabel(l);
     const activeLocale = locales.find((l) => l.code === locale);
     const activeLabel = activeLocale ? resolveLabel(activeLocale) : locale;
 
     const query = search.trim().toLowerCase();
     const filtered = locales.filter(
-      (l) => resolveLabel(l).toLowerCase().includes(query) || l.code.toLowerCase().includes(query),
+      (l) =>
+        resolveOptionText(l).toLowerCase().includes(query) || l.code.toLowerCase().includes(query),
     );
 
     const nav = useListboxNavigation({
@@ -251,7 +262,7 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       // Type-ahead (roving focus) reads the visible option labels.
       getOptionLabel: (index) => {
         const item = filtered[index];
-        return item ? resolveLabel(item) : "";
+        return item ? resolveOptionText(item) : "";
       },
       triggerRef: () => triggerRef.current,
     });
@@ -409,6 +420,7 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
                     const isActive = index === nav.activeIndex;
                     const itemDir = (l.rtl ?? isRtl(l.code)) ? "rtl" : "ltr";
                     const itemLabel = resolveLabel(l);
+                    const { localized } = resolveLanguageName(l.code, labelMode);
                     const itemFlag = l.flag ?? getFlag(l.code);
                     return (
                       <button
@@ -417,13 +429,19 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
                         role="option"
                         aria-selected={isCurrent}
                         /* `lang` only when the text really is in that language:
-                           native names are written in the locale's own language,
-                           but English labels (the default), caller-supplied
-                           `l.label`, and `renderOption` output are not — tagging
-                           them would make screen readers pronounce English words
-                           with foreign rules. */
+                           native names from the built-in table are written in the
+                           locale's own language; bare codes (no name found) are
+                           the tag itself. English labels (the default), caller-
+                           supplied `l.label`, `renderOption` output, and Intl
+                           fallbacks that resolved to English (localized=false)
+                           are NOT in the locale's language — tagging them would
+                           make screen readers pronounce English words with foreign
+                           rules. With no lang, the text inherits the page language. */
                         lang={
-                          labelMode === "native" && l.label === undefined && !renderOption
+                          labelMode === "native" &&
+                          l.label === undefined &&
+                          !renderOption &&
+                          localized
                             ? l.code
                             : undefined
                         }

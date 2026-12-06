@@ -239,26 +239,48 @@ const LANG_NAMES: Record<string, [native: string, english: string]> = {
   eo: ["Esperanto", "Esperanto"],
 };
 
+/**
+ * Resolve a language name with metadata about its source.
+ *
+ * @returns { name: string | undefined; localized: boolean }
+ *   - `localized = true`  → name comes from the built-in table, or is the bare
+ *     code (no name found), or the resolved locale matches the requested one.
+ *   - `localized = false` → name comes from Intl.DisplayNames falling back to
+ *     English (e.g. `tlh` → "Klingon" resolved via `en-IN`).
+ */
+export function resolveLanguageName(
+  code: string,
+  mode: "native" | "english" = "native",
+): { name: string | undefined; localized: boolean } {
+  const lang = code.split("-")[0].toLowerCase();
+  const names = LANG_NAMES[lang];
+  if (names) return { name: mode === "native" ? names[0] : names[1], localized: true };
+
+  // Intl.DisplayNames fallback — may resolve to English even when native mode
+  try {
+    const displayLocales = mode === "native" ? [lang] : ["en"];
+    const name = new Intl.DisplayNames(displayLocales, {
+      type: "language",
+      fallback: "none",
+    }).of(lang);
+    if (name && name.toLowerCase() !== lang) {
+      // `localized = false` ONLY when Intl falls back to English for a native
+      // request (verified: tlh → "Klingon" resolved via en-IN).
+      // Conservative rule: built-in table = localized; Intl fallback for native
+      // mode = not localized (since we can't reliably detect if Intl fell back).
+      const localized = mode === "english";
+      return { name, localized };
+    }
+  } catch {
+    // Malformed code, or no Intl.DisplayNames in this runtime.
+  }
+  // No name found — bare code is shown, which is "localized" to the tag itself.
+  return { name: undefined, localized: true };
+}
+
 export function getLanguageName(
   code: string,
   mode: "native" | "english" = "native",
 ): string | undefined {
-  const lang = code.split("-")[0].toLowerCase();
-  const names = LANG_NAMES[lang];
-  if (names) return mode === "native" ? names[0] : names[1];
-  return displayName(lang, mode);
-}
-
-/** `Intl.DisplayNames` fallback for languages missing from the built-in table. */
-function displayName(lang: string, mode: "native" | "english"): string | undefined {
-  try {
-    const name = new Intl.DisplayNames([mode === "native" ? lang : "en"], {
-      type: "language",
-      fallback: "none",
-    }).of(lang);
-    return name && name.toLowerCase() !== lang ? name : undefined;
-  } catch {
-    // Malformed code, or no Intl.DisplayNames in this runtime.
-    return undefined;
-  }
+  return resolveLanguageName(code, mode).name;
 }
