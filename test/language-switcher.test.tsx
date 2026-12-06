@@ -607,4 +607,85 @@ describe("LanguageSwitcher accessibility", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+
+  it("tags native option with lang when name comes from built-in table", async () => {
+    // fr has "Français" in the built-in table → localized=true → lang="fr"
+    render(<LanguageSwitcher locales={[{ code: "fr" }]} label="native" />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    const option = screen.getByRole("option", { name: /Français/ });
+    expect(option).toHaveAttribute("lang", "fr");
+  });
+
+  it("omits lang when Intl.DisplayNames falls back to English (localized=false)", async () => {
+    // tlh (Klingon) is not in the built-in table; Intl.DisplayNames resolves it
+    // to "Klingon" via English fallback (verified: resolved via en-IN) → localized=false
+    render(<LanguageSwitcher locales={[{ code: "tlh" }]} label="native" />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    const option = screen.getByRole("option", { name: /Klingon/ });
+    expect(option).not.toHaveAttribute("lang");
+  });
+
+  it("tags built-in native names even for constructed locales", async () => {
+    // de-DE still uses the built-in "Deutsch" → localized=true → lang="de-DE"
+    render(<LanguageSwitcher locales={[{ code: "de-DE" }]} label="native" />);
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    const option = screen.getByRole("option", { name: /Deutsch/ });
+    expect(option).toHaveAttribute("lang", "de-DE");
+  });
+
+  it("renderOptionText drives type-ahead (roving focus) when searchable=false", async () => {
+    // renderOptionText returns "German (DE)" for de; type-ahead on "g" should reach it
+    // Display still shows resolved label "Deutsch", but type-ahead matches "German (DE)"
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "en" }, { code: "de" }, { code: "fr" }]}
+        label="native"
+        searchable={false}
+        renderOptionText={(l) =>
+          l.code === "de" ? "German (DE)" : l.code === "fr" ? "French (FR)" : "English (EN)"
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    // First option is English (EN), press "g" → should jump to German (DE) via type-ahead match
+    await userEvent.keyboard("g");
+    expect(document.activeElement).toHaveAttribute("lang", "de");
+    // Display shows resolved native name, not renderOptionText
+    expect(document.activeElement).toHaveTextContent(/Deutsch/);
+  });
+
+  it("renderOptionText drives search filtering when searchable=true", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "en" }, { code: "de" }, { code: "fr" }]}
+        label="native"
+        renderOptionText={(l) =>
+          l.code === "de" ? "German (DE)" : l.code === "fr" ? "French (FR)" : "English (EN)"
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    // Search for "ger" should filter to German (DE) via renderOptionText
+    await userEvent.type(screen.getByRole("combobox"), "ger");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveAttribute("lang", "de");
+    // Display shows resolved native name, not renderOptionText
+    expect(options[0]).toHaveTextContent(/Deutsch/);
+  });
+
+  it("absent renderOptionText falls back to resolved label for type-ahead and search", async () => {
+    render(
+      <LanguageSwitcher
+        locales={[{ code: "en" }, { code: "de" }, { code: "fr" }]}
+        label="native"
+        searchable={false}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
+    // Type-ahead on "d" should reach Deutsch (native name)
+    await userEvent.keyboard("d");
+    expect(document.activeElement).toHaveAttribute("lang", "de");
+    expect(document.activeElement).toHaveTextContent(/Deutsch/);
+  });
 });
