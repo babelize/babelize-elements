@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getFlag, getLanguageName, isRtl } from "@/registry/components/locale-data";
+import {
+  getFlag,
+  getLanguageName,
+  isRtl,
+  resolveLanguageName,
+} from "@/registry/components/locale-data";
 
 describe("isRtl", () => {
   it.each(["ar", "he", "fa", "ur", "ps", "sd", "yi"])("treats %s as RTL", (code) => {
@@ -53,6 +58,34 @@ describe("getLanguageName", () => {
   it("returns undefined for codes no runtime knows", () => {
     expect(getLanguageName("qqq", "english")).toBeUndefined();
     expect(getLanguageName("not a code", "english")).toBeUndefined();
+  });
+});
+
+describe("resolveLanguageName", () => {
+  it("marks built-in native and English names as localized", () => {
+    expect(resolveLanguageName("fr", "native")).toEqual({ name: "Français", localized: true });
+    expect(resolveLanguageName("fr", "english")).toEqual({ name: "French", localized: true });
+  });
+
+  it("keeps the tag when Intl resolved the requested language", () => {
+    // `chr` is absent from the built-in table but CLDR knows Cherokee.
+    const name = new Intl.DisplayNames(["chr"], {
+      type: "language",
+      fallback: "none",
+    }).of("chr");
+    if (!name) return; // runtime without Cherokee data
+    expect(resolveLanguageName("chr", "native")).toEqual({ name, localized: true });
+  });
+
+  it("leaves the tag off when Intl resolved through the host's default locale", () => {
+    const displayNames = new Intl.DisplayNames(["tlh"], {
+      type: "language",
+      fallback: "none",
+    });
+    const name = displayNames.of("tlh");
+    const resolved = displayNames.resolvedOptions().locale.split("-")[0].toLowerCase();
+    if (!name || resolved === "tlh") return;
+    expect(resolveLanguageName("tlh", "native")).toEqual({ name, localized: false });
   });
 });
 

@@ -172,23 +172,23 @@ announced through `aria-activedescendant`.
   consumers must ensure their own `--ring` yields ≥3:1 at 50% opacity. Fix
   tracked in [#108](https://github.com/babelize/babelize-elements/issues/108)
   → **closed/fixed** for the docs theme.
-- **`lang` only for native names from the built-in table** — with
-  `label="native"` each option carries the full tag of the locale it selects
-  (for example `en-IN`), and the displayed name is written in that tag's
-  language, so screen readers pronounce it correctly — unless
-  `Intl.DisplayNames` has no name in that language and falls back to English
-  (e.g. `tlh` → "Klingon" resolved via `en-IN`), which the tag cannot correct;
-  such cases have `localized=false` and omit `lang`. The default
-  `label="english"` leaves `lang` off: English names are English whatever the
-  tag says, so tagging them would only mispronounce them; with no tag the text
-  inherits the page's language instead.
+- **`lang` on every native option** — with `label="native"` each option carries
+  the full tag of the locale it selects (for example `en-IN`). Region names are
+  resolved with `Intl.DisplayNames` in that locale; when the runtime has no name
+  for it the displayed name may fall back to English, and the option still
+  carries `lang`. The built-in language-name table and `localized` do not
+  control this component. The default `label="english"` leaves `lang` off:
+  English names are English whatever the tag says, so tagging them would only
+  mispronounce them; with no tag the text inherits the page's language instead.
 - **Type-ahead cycles on repeated key; different chars extend prefix** — with
   `searchable={false}` (roving focus) a run of printable characters jumps to the
   next region whose name starts with it, wrapping at both ends, with a 700 ms
   typing buffer. Repeating the same key (`eee…`) cycles through that character's
-  matches; a mixed run (`ger…`) extends the prefix. Space is not part of a run:
-  it selects the highlighted region and closes the list instead of extending the
-  prefix. With search on, those keystrokes filter the list instead, as in any
+  matches; a mixed run (`ger…`) extends the prefix. If a mixed run matches
+  nothing, the buffer falls back to its latest key: with Georgia and Romania
+  available but no Germany, `ger` moves from Georgia to Romania. Space is not
+  part of a run: it selects the highlighted region and closes the list instead
+  of extending the prefix. With search on, those keystrokes filter the list instead, as in any
   ARIA combobox.
 
 ## Features

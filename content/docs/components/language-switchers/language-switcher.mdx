@@ -349,7 +349,8 @@ scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
   `localized=false` and omit `lang`. English labels (the default), caller-
   supplied labels, and `renderOption` output leave `lang` off because that text
   is not in the locale's language; with no tag it inherits the page language
-  instead. The `renderOption` exception also applies to `renderOptionText`.
+  instead. `renderOptionText` only changes the text used for matching — the
+  displayed native name and its automatic `lang` stay the same.
 - **Type-ahead cycles on repeated key; different chars extend prefix** — with
   `searchable={false}` (roving focus) a run of printable characters jumps to the
   next option whose name starts with it, wrapping at both ends, with a 700 ms

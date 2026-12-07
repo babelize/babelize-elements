@@ -245,8 +245,9 @@ const LANG_NAMES: Record<string, [native: string, english: string]> = {
  * @returns { name: string | undefined; localized: boolean }
  *   - `localized = true`  → name comes from the built-in table, or is the bare
  *     code (no name found), or the resolved locale matches the requested one.
- *   - `localized = false` → name comes from Intl.DisplayNames falling back to
- *     English (e.g. `tlh` → "Klingon" resolved via `en-IN`).
+ *   - `localized = false` → name came from Intl.DisplayNames resolving through
+ *     a locale other than the one requested (e.g. `tlh` → "Klingon" via the
+ *     host's default locale), so the text is not in the requested language.
  */
 export function resolveLanguageName(
   code: string,
@@ -256,19 +257,22 @@ export function resolveLanguageName(
   const names = LANG_NAMES[lang];
   if (names) return { name: mode === "native" ? names[0] : names[1], localized: true };
 
-  // Intl.DisplayNames fallback — may resolve to English even when native mode
+  // Intl.DisplayNames fallback — in native mode it may negotiate to the host's
+  // default locale when it has no data for the requested language.
   try {
     const displayLocales = mode === "native" ? [lang] : ["en"];
-    const name = new Intl.DisplayNames(displayLocales, {
+    const displayNames = new Intl.DisplayNames(displayLocales, {
       type: "language",
       fallback: "none",
-    }).of(lang);
+    });
+    const name = displayNames.of(lang);
     if (name && name.toLowerCase() !== lang) {
-      // `localized = false` ONLY when Intl falls back to English for a native
-      // request (verified: tlh → "Klingon" resolved via en-IN).
-      // Conservative rule: built-in table = localized; Intl fallback for native
-      // mode = not localized (since we can't reliably detect if Intl fell back).
-      const localized = mode === "english";
+      // `resolvedOptions().locale` tells us which language Intl actually used.
+      // Native names resolved in the requested language keep their tag (e.g.
+      // `fy` → "Frysk"); names resolved through another locale (e.g. `tlh`
+      // → "Klingon" via en-IN) are not in that language, so omit `lang`.
+      const resolved = displayNames.resolvedOptions().locale.split("-")[0].toLowerCase();
+      const localized = mode === "english" || resolved === lang;
       return { name, localized };
     }
   } catch {

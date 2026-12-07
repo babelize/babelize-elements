@@ -616,13 +616,16 @@ describe("LanguageSwitcher accessibility", () => {
     expect(option).toHaveAttribute("lang", "fr");
   });
 
-  it("omits lang when Intl.DisplayNames falls back to English (localized=false)", async () => {
-    // tlh (Klingon) is not in the built-in table; Intl.DisplayNames resolves it
-    // to "Klingon" via English fallback (verified: resolved via en-IN) → localized=false
+  it("omits lang when Intl resolves the name in another language (localized=false)", async () => {
+    // tlh is not in the built-in table; with fallback:none Intl negotiates to
+    // the host's default locale, so the returned name is not in tlh.
+    // Query by the single rendered option, not by its name: the name depends on
+    // the host locale and is not necessarily "Klingon".
     render(<LanguageSwitcher locales={[{ code: "tlh" }]} label="native" />);
     await userEvent.click(screen.getByRole("button", { name: /Current language/ }));
-    const option = screen.getByRole("option", { name: /Klingon/ });
-    expect(option).not.toHaveAttribute("lang");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).not.toHaveAttribute("lang");
   });
 
   it("tags built-in native names even for constructed locales", async () => {
