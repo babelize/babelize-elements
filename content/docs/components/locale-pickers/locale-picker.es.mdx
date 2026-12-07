@@ -156,6 +156,12 @@ El popup sigue el patrón combobox de WAI-ARIA: el foco permanece en el campo de
 | `Escape`                          | Cierra el popup y devuelve el foco al disparador                |
 | Escritura                         | Filtra por nombre o código; el resaltado vuelve al principio    |
 
+## Limitaciones [#limitations]
+
+- **El anillo de foco queda por debajo de 3:1 en el tema claro** — el token compartido `--ring` es el verde de marca `#00bd7d`; al 50% de opacidad usado por `ring-ring/50` solo alcanza ~1,6:1 contra blanco, por debajo del objetivo no textual de 3:1 de WCAG 2.2 AA 1.4.11. Axe sigue sin poder detectar un anillo deficiente en temas de _consumidores_ porque **axe-core no tiene regla WCAG 1.4.11 no textual** — jsdom no aplica hojas de estilo, así que axe omite `color-contrast` por completo. El componente usa el token compartido `--ring`; los consumidores deben asegurar que su propio `--ring` rinda ≥3:1 al 50% de opacidad sobre su fondo real. Contexto histórico: el problema de contraste del tema claro se siguió en [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **`lang` en todas las opciones nativas** — con `label="native"` cada opción lleva la etiqueta completa de la locale que selecciona (por ejemplo `en-IN`). Los nombres de regiones se resuelven con `Intl.DisplayNames` en esa locale; cuando el entorno no tiene nombre para ella, el nombre mostrado puede caer en inglés y la opción sigue llevando `lang`. La tabla integrada de nombres de idiomas y `localized` no controlan este componente. El predeterminado `label="english"` deja `lang` vacío: los nombres en inglés son ingleses sea cual sea la etiqueta, así que etiquetarlos solo los haría pronunciar mal; sin etiqueta, el texto hereda el idioma de la página.
+- **La escritura rápida repite al pulsar la misma tecla; caracteres distintos extienden el prefijo** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente región cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de 700 ms. Repetir la misma tecla (`eee…`) recorre las coincidencias de ese carácter; una serie mixta (`ger…`) extiende el prefijo. Si una serie mixta no coincide con nada, el búfer vuelve a su última tecla: con Georgia y Rumanía disponibles y sin Alemania, `ger` pasa de Georgia a Rumanía. La barra espaciadora no forma parte de la serie: selecciona la región resaltada y cierra la lista en lugar de prolongar el prefijo. Con la búsqueda activada, esas pulsaciones filtran la lista, como en cualquier combobox ARIA.
+
 ## Características [#features]
 
 - **Valores predeterminados derivados** — moneda, formato de fecha, formato de número y primer día de la semana, resueltos en tiempo real mediante `Intl`
@@ -205,6 +211,7 @@ export default function App() {
         emptyMessage: "Aucune région trouvée.",
         listbox: "Choisir la région",
         current: (name) => `Région actuelle : ${name}`,
+        results: (count) => `${count} résultat(s)`,
         currency: "Devise",
         dateFormat: "Format de date",
         numberFormat: "Format de nombre",

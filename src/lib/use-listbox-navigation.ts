@@ -38,6 +38,14 @@ export interface UseListboxNavigationOptions {
   /** Defaults to `"activedescendant"`. */
   strategy?: ListboxStrategy;
   /**
+   * The text each option displays, used for type-ahead: under `roving` focus a
+   * run of printable characters moves the highlight to the next option whose
+   * text starts with that run. Not read under `activedescendant` focus — the
+   * search field receives those keystrokes and filters instead. Omit it to
+   * disable type-ahead.
+   */
+  getOptionLabel?: (index: number) => string;
+  /**
    * Whether picking an option returns focus to the trigger (default: true).
    * Opt out when the component moves focus elsewhere itself after a pick —
    * `PhoneInput` focuses its number field, since typing the number is the next
@@ -100,6 +108,13 @@ function clamp(index: number, count: number): number {
   return Math.min(Math.max(index, 0), count - 1);
 }
 
+/**
+ * How long a run of characters typed for type-ahead stays together before the
+ * buffer starts over, in milliseconds. Shared with `LanguageSwitcherPill`,
+ * which implements the same letter-key behaviour for its radio group.
+ */
+export const LISTBOX_TYPEAHEAD_TIMEOUT = 700;
+
 /** Distance from the listbox's top edge to the option's top, in layout pixels. */
 function offsetInViewport(option: HTMLElement, listbox: HTMLElement): number {
   return option.getBoundingClientRect().top - listbox.getBoundingClientRect().top;
@@ -110,10 +125,12 @@ function offsetInViewport(option: HTMLElement, listbox: HTMLElement): number {
  * `PhoneInput`, and `NavBar`.
  *
  * Handled keys: ArrowDown / ArrowUp (wrap around), Home / End, Enter to pick,
- * Escape to close and return focus to the trigger, and ArrowDown / ArrowUp on the
- * closed trigger to open with the first / last option highlighted. The highlight
- * stays on the row where it appeared when the menu opened — the list scrolls
- * beneath it, like a native menu — and the page itself never scrolls.
+ * Escape to close and return focus to the trigger, ArrowDown / ArrowUp on the
+ * closed trigger to open with the first / last option highlighted, and — with
+ * `roving` focus and `getOptionLabel` — printable characters for type-ahead.
+ * The highlight stays on the row where it appeared when the menu opened — the
+ * list scrolls beneath it, like a native menu — and the page itself never
+ * scrolls.
  *
  * The hook owns the highlight only — selection, filtering, and open state stay
  * with the component through `onSelect`, `onClose`, and `onOpen`.
@@ -146,11 +163,33 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
   // re-highlight without scrolling: pinning on them would drag the list out from
   // under the cursor.
   const keyboardMoveRef = React.useRef(false);
+  // Type-ahead: the run of characters typed so far, and its expiry timer.
+  const typeaheadRef = React.useRef<{
+    buffer: string;
+    timer: ReturnType<typeof setTimeout> | null;
+  }>({ buffer: "", timer: null });
 
   const optionId = React.useCallback(
     (index: number) => `${listboxId}-option-${index}`,
     [listboxId],
   );
+
+  /** Forgets the type-ahead run and cancels its expiry timer. */
+  const clearTypeahead = React.useCallback(() => {
+    const state = typeaheadRef.current;
+    if (state.timer !== null) clearTimeout(state.timer);
+    state.buffer = "";
+    state.timer = null;
+  }, []);
+
+  // The expiry timer must not outlive the hook.
+  React.useEffect(() => clearTypeahead, [clearTypeahead]);
+
+  // A closed popup starts a fresh run: characters typed before it closed must
+  // not merge with ones typed after it reopens.
+  React.useEffect(() => {
+    if (!open) clearTypeahead();
+  }, [open, clearTypeahead]);
 
   // Seed the highlight when the popup opens, clear it when it closes, and keep it
   // in range when filtering shrinks the list. Adjusted during render rather than
@@ -257,8 +296,9 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
 
   const resetActive = React.useCallback(() => {
     keyboardMoveRef.current = false;
+    clearTypeahead();
     setActiveIndex(0);
-  }, []);
+  }, [clearTypeahead]);
 
   const moveActive = (next: number) => {
     keyboardMoveRef.current = true;
@@ -267,6 +307,56 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
       setFocusTick((tick) => tick + 1);
     }
     setActiveIndex(next);
+  };
+
+  /**
+   * Extends the type-ahead run with `key` and moves the highlight to the next
+   * option whose text starts with it, wrapping from after the current one. A run
+   * of one repeated character (`ee`, any case) searches on that character alone,
+   * so repeated presses cycle through the matches rather than re-matching the
+   * same option; a mixed run keeps full-prefix matching (`spa` → "Spanish"). A
+   * run that matches nothing falls back to just the latest character, which
+   * makes a stray mistyped letter behave. Returns false when type-ahead is off
+   * — no
+   * label source, or an empty list — so the caller can leave the key alone.
+   */
+  const runTypeahead = (key: string): boolean => {
+    const current = optionsRef.current;
+    const label = current.getOptionLabel;
+    if (!label || current.count === 0) return false;
+    const state = typeaheadRef.current;
+    state.buffer += key;
+    if (state.timer !== null) clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      typeaheadRef.current.buffer = "";
+      typeaheadRef.current.timer = null;
+    }, LISTBOX_TYPEAHEAD_TIMEOUT);
+    const find = (needle: string) => {
+      const start = activeIndex >= 0 ? activeIndex : -1;
+      for (let step = 1; step <= current.count; step++) {
+        const index = (((start + step) % current.count) + current.count) % current.count;
+        if (label(index).toLowerCase().startsWith(needle)) return index;
+      }
+      return -1;
+    };
+    // One key repeated (`ee`) asks for the next match, not the literal prefix
+    // `ee` — which would land back on the option already highlighted. Compare
+    // the lowercased keys individually: lowercasing the whole buffer can expand
+    // a single key into two code points (`İ` → `i̇`), which a regex on the
+    // string would read as a mixed run. `eE` still counts as a repeat.
+    const keys = Array.from(state.buffer);
+    const first = keys[0]?.toLowerCase() ?? "";
+    const cycling = keys.length > 0 && keys.every((key) => key.toLowerCase() === first);
+    const buffer = state.buffer.toLowerCase();
+    const query = cycling ? first : buffer;
+    let index = find(query);
+    if (index < 0 && !cycling && buffer.length > 1) {
+      state.buffer = key;
+      index = find(key.toLowerCase());
+    }
+    if (index < 0) return true;
+    moveActive(index);
+    return true;
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -283,6 +373,24 @@ export function useListboxNavigation(options: UseListboxNavigationOptions): List
         setFocusTick((tick) => tick + 1);
       }
       optionsRef.current.onOpen?.();
+      return;
+    }
+
+    // Type-ahead: printable characters jump to the matching option. Roving
+    // focus only — under `activedescendant` the keystrokes belong to the search
+    // field, which filters the list instead. Space stays native: it activates
+    // the focused option like any button key.
+    if (
+      strategy === "roving" &&
+      optionsRef.current.getOptionLabel &&
+      event.key.length === 1 &&
+      event.key !== " " &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !(event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+    ) {
+      event.preventDefault();
+      runTypeahead(event.key);
       return;
     }
 

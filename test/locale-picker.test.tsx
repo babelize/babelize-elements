@@ -743,3 +743,55 @@ describe("LocalePicker regions list", () => {
     expect(screen.getAllByRole("option")).toHaveLength(2);
   });
 });
+
+describe("LocalePicker accessibility", () => {
+  it("tags each option with the locale tag it selects (issue #94)", async () => {
+    render(<LocalePicker regions={["IN", "US"]} defaultValue="en-IN" label="native" />);
+    await userEvent.click(trigger());
+
+    expect(screen.getByRole("option", { name: /India/ })).toHaveAttribute("lang", "en-IN");
+    expect(screen.getByRole("option", { name: /United States/ })).toHaveAttribute("lang", "en-US");
+  });
+
+  it("leaves lang off the default English labels (issue #94)", async () => {
+    // Out of the box the names are English, so tagging them with the locale
+    // would have screen readers pronounce English words with foreign rules.
+    render(<LocalePicker regions={["IN", "US"]} defaultValue="en-IN" />);
+    await userEvent.click(trigger());
+
+    expect(screen.getByRole("option", { name: /India/ })).not.toHaveAttribute("lang");
+    expect(screen.getByRole("option", { name: /United States/ })).not.toHaveAttribute("lang");
+  });
+
+  it("announces the search result count through a live region", async () => {
+    render(<LocalePicker regions={regions} />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    await userEvent.click(trigger());
+    expect(status).toHaveTextContent("5 results");
+
+    await userEvent.type(searchBox(), "states");
+    expect(status).toHaveTextContent("1 result");
+
+    await userEvent.type(searchBox(), "zz");
+    expect(status).toHaveTextContent("0 results");
+
+    await userEvent.keyboard("{Escape}");
+    expect(status.textContent).toBe("");
+  });
+
+  it("jumps between regions with letter keys when the search field is off", async () => {
+    render(<LocalePicker regions={["IN", "ID", "IE"]} searchable={false} label="native" />);
+    await userEvent.click(trigger());
+
+    // English names India, Indonesia, Ireland — all start with "i", so each
+    // key cycles to the next match, wrapping at the end of the list.
+    await userEvent.keyboard("i");
+    expect(document.activeElement).toHaveAttribute("lang", "en-ID");
+    await userEvent.keyboard("i");
+    expect(document.activeElement).toHaveAttribute("lang", "en-IE");
+    await userEvent.keyboard("i");
+    expect(document.activeElement).toHaveAttribute("lang", "en-IN");
+  });
+});

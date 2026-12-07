@@ -269,6 +269,29 @@ export function LocaleSwitcher() {
 - **End** — Move to the last language.
 - **Enter / Space** — Select the focused language.
 
+## Limitations
+
+- **Focus ring is below 3:1 in the light theme** — the shared `--ring` token is
+  the brand green `#00bd7d`; at the 50% opacity used by `ring-ring/50` the
+  indicator reaches only ~1.6:1 against white and ~1.5:1 over the light theme's
+  `#f4f4f5` muted track (the pill's default background), below the WCAG 2.2 AA
+  1.4.11 3:1 non-text target. Axe still cannot catch a deficient ring in
+  _consumer_ themes because **axe-core has no WCAG 1.4.11 non-text rule** —
+  jsdom applies no stylesheet, so axe skips `color-contrast` entirely. The
+  component uses the shared `--ring` token; consumers must ensure their own
+  `--ring` yields ≥3:1 at 50% opacity over their actual background. Historical context: the light-theme contrast issue was tracked
+  in [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **`lang` only for bare-code pills** — a pill with no `label` shows the
+  locale code and carries that locale's `lang`, so the tag is read in its own
+  language. A pill you give a `label` leaves `lang` off: that text is in
+  whatever language you wrote it in.
+- **Type-ahead commits as it moves** — a typed letter jumps to _and selects_
+  the next pill whose label starts with it (WAI-ARIA radio-group type-ahead),
+  wrapping at both ends with a 700 ms typing buffer. Repeating the same key
+  (`eee…`) cycles through that character's matches; a mixed run (`ger…`)
+  extends the prefix. Like any radio group, moving is selecting: there is no
+  highlight-without-change state.
+
 ## RTL Support
 
 The component supports right-to-left languages such as Arabic, Hebrew, Persian, Urdu, Pashto, Sindhi, and Yiddish.

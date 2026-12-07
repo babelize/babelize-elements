@@ -57,9 +57,17 @@ export interface LocalePickerLabels {
   numberFormat: string;
   /** Summary row label for the first day of week (default: "Week starts on") */
   weekStart: string;
+  /**
+   * Search result count announced to screen readers
+   * (default: "0 results", "1 result", or "{count} results").
+   *
+   * Optional: `labels` is a `Partial`, and a consumer's fully built labels
+   * object must keep compiling when a key is added.
+   */
+  results?: (count: number) => string;
 }
 
-const DEFAULT_LABELS: LocalePickerLabels = {
+const DEFAULT_LABELS: Required<LocalePickerLabels> = {
   searchPlaceholder: "Search regions...",
   searchLabel: "Search regions",
   clearSearch: "Clear search",
@@ -70,6 +78,7 @@ const DEFAULT_LABELS: LocalePickerLabels = {
   dateFormat: "Date format",
   numberFormat: "Number format",
   weekStart: "Week starts on",
+  results: (count) => (count === 1 ? "1 result" : `${count} results`),
 };
 
 /**
@@ -508,7 +517,9 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
     const active = canonicalize(locale);
     const region = regionOf(active);
 
-    const text: LocalePickerLabels = {
+    // Every key is filled in below, so the resolved text is complete even
+    // though the public `labels` shape marks `results` optional.
+    const text: Required<LocalePickerLabels> = {
       searchPlaceholder:
         searchPlaceholder ?? labels?.searchPlaceholder ?? DEFAULT_LABELS.searchPlaceholder,
       searchLabel: labels?.searchLabel ?? DEFAULT_LABELS.searchLabel,
@@ -523,6 +534,7 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
       dateFormat: labels?.dateFormat ?? DEFAULT_LABELS.dateFormat,
       numberFormat: labels?.numberFormat ?? DEFAULT_LABELS.numberFormat,
       weekStart: labels?.weekStart ?? DEFAULT_LABELS.weekStart,
+      results: labels?.results ?? DEFAULT_LABELS.results,
     };
     const activeName = regionDisplayName(region, active, labelMode) ?? active;
 
@@ -588,6 +600,8 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
         const picked = filtered[index];
         if (picked) setLocale(picked.code);
       },
+      // Type-ahead (roving focus) reads the visible option labels.
+      getOptionLabel: (index) => filtered[index]?.label ?? "",
       triggerRef: () => triggerRef.current,
     });
 
@@ -677,6 +691,12 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
             />
           </button>
 
+          {/* Always mounted, so every filter change lands in a live region that
+              already exists and is announced; empty while the popup is closed. */}
+          <div role="status" className="sr-only">
+            {open && searchable ? text.results(filtered.length) : ""}
+          </div>
+
           <AnimatePresence>
             {open && (
               <MenuPanel
@@ -745,6 +765,10 @@ export const LocalePicker = React.forwardRef<HTMLDivElement, LocalePickerProps>(
                         type="button"
                         role="option"
                         aria-selected={isCurrent}
+                        /* `lang` only for native names: English labels (the
+                           default) are not in the locale's language, so tagging
+                           them would mispronounce them. */
+                        lang={labelMode === "native" ? option.code : undefined}
                         dir={option.rtl ? "rtl" : "ltr"}
                         data-locale={option.code}
                         onClick={() => nav.select(index)}

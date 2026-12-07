@@ -7,6 +7,8 @@ import { useControllableState } from "@/lib/use-controllable-state";
 import type { Locale } from "./types";
 import { getFlag, isRtl } from "./locale-data";
 
+const TYPEAHEAD_TIMEOUT = 700;
+
 /** Per-part class overrides, merged after the defaults with `cn`. */
 export interface LanguageSwitcherPillClassNames {
   /** The track that holds every pill */
@@ -115,6 +117,19 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
     // Scopes the shared-layout indicator to this instance, so two pills on one
     // page never animate into each other.
     const layoutId = React.useId();
+    // Type-ahead: the run of characters typed so far, and its expiry timer.
+    const typeaheadRef = React.useRef<{
+      buffer: string;
+      timer: ReturnType<typeof setTimeout> | null;
+    }>({ buffer: "", timer: null });
+
+    React.useEffect(
+      () => () => {
+        const state = typeaheadRef.current;
+        if (state.timer !== null) clearTimeout(state.timer);
+      },
+      [],
+    );
 
     React.useImperativeHandle(forwardedRef, () => rootRef.current as HTMLDivElement);
 
@@ -149,7 +164,68 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
       setLocale(code);
     };
 
+    /**
+     * Extends the type-ahead run with `key` and moves to — and selects — the
+     * next pill whose label starts with it, wrapping from after the focused
+     * pill. One character repeated (`ee`, any case) searches on that character
+     * alone, so repeated presses cycle through the matches; a mixed run keeps
+     * matching. A run that matches nothing falls back to just the latest
+     * character. Uses the same 700 ms buffer as the listbox hook.
+     */
+    const runTypeahead = (key: string, from: number): void => {
+      const state = typeaheadRef.current;
+      state.buffer += key;
+      if (state.timer !== null) clearTimeout(state.timer);
+      state.timer = setTimeout(() => {
+        typeaheadRef.current.buffer = "";
+        typeaheadRef.current.timer = null;
+      }, TYPEAHEAD_TIMEOUT);
+      const find = (needle: string) => {
+        for (let step = 1; step <= locales.length; step++) {
+          const index = (from + step) % locales.length;
+          const item = locales[index];
+          if (item && (item.label ?? item.code).toLowerCase().startsWith(needle)) return index;
+        }
+        return -1;
+      };
+      // One key repeated (`ee`) asks for the next match, not the literal prefix
+      // `ee` — which would land back on the pill already selected. Compare the
+      // lowercased keys individually: lowercasing the whole buffer can expand a
+      // single key into two code points (`İ` → `i̇`), which a regex on the
+      // string would read as a mixed run. `eE` still counts as a repeat.
+      const keys = Array.from(state.buffer);
+      const first = keys[0]?.toLowerCase() ?? "";
+      const cycling = keys.length > 0 && keys.every((key) => key.toLowerCase() === first);
+      const buffer = state.buffer.toLowerCase();
+      const query = cycling ? first : buffer;
+      let next = find(query);
+      if (next < 0 && !cycling && buffer.length > 1) {
+        state.buffer = key;
+        next = find(key.toLowerCase());
+      }
+      if (next < 0) return;
+      const item = locales[next];
+      if (item) {
+        selectLocale(item.code);
+        buttonRefs.current[next]?.focus();
+      }
+    };
+
     const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      // Letter keys jump between pills — the WAI-ARIA radio group's type-ahead.
+      // Space stays native so it still activates the focused pill.
+      if (
+        event.key.length === 1 &&
+        event.key !== " " &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !(event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+      ) {
+        event.preventDefault();
+        runTypeahead(event.key, index);
+        return;
+      }
+
       let nextIndex = index;
 
       if (event.key === "Home") {
@@ -210,6 +286,9 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
                     buttonRefs.current[index] = element;
                   }}
                   dir={isLocaleRtl(item) ? "rtl" : "ltr"}
+                  /* `lang` only when the pill shows the bare code — a caller
+                     label is text in whatever language the caller wrote. */
+                  lang={item.label === undefined ? item.code : undefined}
                   type="button"
                   role="radio"
                   aria-checked={isActive}
