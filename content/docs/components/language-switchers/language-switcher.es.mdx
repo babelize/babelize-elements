@@ -289,6 +289,7 @@ export default function App() {
         emptyMessage: "Aucune langue trouvée.",
         listbox: "Choisir la langue",
         current: (name) => `Langue actuelle : ${name}`,
+        results: (count) => `${count} résultat(s)`,
       }}
     />
   );
@@ -303,6 +304,7 @@ export default function App() {
 | `emptyMessage`      | `"No languages found."`                 | Se muestra cuando nada coincide            |
 | `listbox`           | `"Select language"`                     | Etiqueta accesible de la lista de opciones |
 | `current`           | `(name) => "Current language: " + name` | Etiqueta accesible del disparador          |
+| `results`           | `(count) => "3 results"`                | Anuncia el número de resultados filtrados  |
 
 ## Soporte de teclado [#keyboard-support]
 
@@ -322,9 +324,9 @@ El resaltado se mantiene en la fila en la que apareció al abrir el menú: la li
 
 ## Limitaciones [#limitations]
 
-- **El anillo de foco queda por debajo de 3:1 en el tema claro** — el token compartido `--ring` es el verde de marca `#00bd7d`; al 50% de opacidad usado por `ring-ring/50` solo alcanza ~1,6:1 contra blanco, por debajo del objetivo no textual de 3:1 de WCAG 2.2 AA 1.4.11. Axe sigue sin poder detectar un anillo deficiente en temas de _consumidores_ porque **axe-core no tiene regla WCAG 1.4.11 no textual** — jsdom no aplica hojas de estilo, así que axe omite `color-contrast` por completo. El componente usa el token compartido `--ring`; los consumidores deben asegurar que su propio `--ring` rinda ≥3:1 al 50% de opacidad sobre su fondo real. Arreglo en [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **El anillo de foco queda por debajo de 3:1 en el tema claro** — el token compartido `--ring` es el verde de marca `#00bd7d`; al 50% de opacidad usado por `ring-ring/50` solo alcanza ~1,6:1 contra blanco, por debajo del objetivo no textual de 3:1 de WCAG 2.2 AA 1.4.11. Axe sigue sin poder detectar un anillo deficiente en temas de _consumidores_ porque **axe-core no tiene regla WCAG 1.4.11 no textual** — jsdom no aplica hojas de estilo, así que axe omite `color-contrast` por completo. El componente usa el token compartido `--ring`; los consumidores deben asegurar que su propio `--ring` rinda ≥3:1 al 50% de opacidad sobre su fondo real. Contexto histórico: el problema de contraste del tema claro se siguió en [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` solo para nombres nativos de la tabla integrada** — con `label="native"` y sin `label` personalizado en la entrada, cada opción lleva la etiqueta completa de la locale que selecciona, así que los lectores de pantalla pronuncian «Deutsch» en alemán y «العربية» en árabe — salvo que el nombre venga de `Intl.DisplayNames` sin datos para ese idioma y caiga en inglés (p. ej. `tlh` → «Klingon» resuelto vía `en-IN`), lo que la etiqueta no puede corregir; esos casos tienen `localized=false` y omiten `lang`. Las etiquetas en inglés (el predeterminado), las etiquetas que pases tú y la salida de `renderOption` dejan `lang` vacío porque ese texto no está en el idioma de la locale; sin etiqueta, el texto hereda el idioma de la página.
-- **La escritura rápida repite al pulsar la misma tecla; caracteres distintos extienden el prefijo** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de 700 ms. Repetir la misma tecla (`eee…`) recorre las coincidencias de ese carácter; una serie mixta (`ger…`) extiende el prefijo. La barra espaciadora no forma parte de la serie: selecciona la opción resaltada y cierra la lista en lugar de prolongar el prefijo. Con la búsqueda activada, esas pulsaciones filtran la lista, como en cualquier combobox ARIA.
+- **La escritura rápida repite al pulsar la misma tecla; caracteres distintos extienden el prefijo** — con `searchable={false}` (foco itinerante) una serie de caracteres imprimibles salta a la siguiente opción cuyo nombre empiece por ella, envolviendo en ambos extremos, con un búfer de 700 ms. Repetir la misma tecla (`eee…`) recorre las coincidencias de ese carácter; una serie mixta (`ger…`) extiende el prefijo. La coincidencia usa la etiqueta resuelta de la locale, no lo que devuelve `renderOption`: si `renderOption` muestra «Deutsch» pero la etiqueta resuelta es «German» (`label="english"`), escribir `deu…` no lo encontrará. Pasa un `label` en la locale con un texto que coincida con lo que muestras. La barra espaciadora no forma parte de la serie: selecciona la opción resaltada y cierra la lista en lugar de prolongar el prefijo. Con la búsqueda activada, esas pulsaciones filtran la lista, como en cualquier combobox ARIA.
 
 ## Características [#features]
 

@@ -293,6 +293,7 @@ export default function App() {
         emptyMessage: "Aucune langue trouvée.",
         listbox: "Choisir la langue",
         current: (name) => `Langue actuelle : ${name}`,
+        results: (count) => `${count} résultat(s)`,
       }}
     />
   );
@@ -307,6 +308,7 @@ export default function App() {
 | `emptyMessage`      | `"No languages found."`                 | Shown when nothing matches    |
 | `listbox`           | `"Select language"`                     | Option list accessible label  |
 | `current`           | `(name) => "Current language: " + name` | Trigger accessible label      |
+| `results`           | `(count) => "3 results"`                | Announced filter result count |
 
 ## Keyboard support
 
@@ -337,7 +339,7 @@ scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
   because **axe-core has no WCAG 1.4.11 non-text rule** — jsdom applies no
   stylesheet, so axe skips `color-contrast` entirely. The component uses the
   shared `--ring` token; consumers must ensure their own `--ring` yields ≥3:1 at
-  50% opacity over their actual background. Fix tracked in
+  50% opacity over their actual background. Historical context: the light-theme contrast issue was tracked in
   [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` only for native names from the built-in table** — with
   `label="native"` and no custom `label` on the entry, each option carries the
@@ -353,7 +355,10 @@ scrolls. Pass `maxHeight` to change how tall the list gets before it scrolls.
   `searchable={false}` (roving focus) a run of printable characters jumps to the
   next option whose name starts with it, wrapping at both ends, with a 700 ms
   typing buffer. Repeating the same key (`eee…`) cycles through that character's
-  matches; a mixed run (`ger…`) extends the prefix. Space is not part of a run:
+  matches; a mixed run (`ger…`) extends the prefix. Matching uses the resolved
+  locale label, not `renderOption` output: if `renderOption` shows "Deutsch" but
+  the resolved label is "German" (`label="english"`), typing `deu…` will not find
+  it. Pass a `label` on the locale with text that matches what you render. Space is not part of a run:
   it selects the highlighted option and closes the list instead of extending the
   prefix. With search on, those keystrokes filter the list instead, as in any
   ARIA combobox.

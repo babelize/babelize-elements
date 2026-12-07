@@ -188,12 +188,16 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
         }
         return -1;
       };
-      // One character repeated (`ee`) asks for the next match, not the literal
-      // prefix `ee` — which would land back on the pill already selected. The
-      // run is normalized first, so `eE` (Shift held) counts as a repeat.
+      // One key repeated (`ee`) asks for the next match, not the literal prefix
+      // `ee` — which would land back on the pill already selected. Compare the
+      // lowercased keys individually: lowercasing the whole buffer can expand a
+      // single key into two code points (`İ` → `i̇`), which a regex on the
+      // string would read as a mixed run. `eE` still counts as a repeat.
+      const keys = Array.from(state.buffer);
+      const first = keys[0]?.toLowerCase() ?? "";
+      const cycling = keys.length > 0 && keys.every((key) => key.toLowerCase() === first);
       const buffer = state.buffer.toLowerCase();
-      const cycling = /^(.)\1*$/.test(buffer);
-      const query = cycling ? buffer.slice(-1) : buffer;
+      const query = cycling ? first : buffer;
       let next = find(query);
       if (next < 0 && !cycling && buffer.length > 1) {
         state.buffer = key;

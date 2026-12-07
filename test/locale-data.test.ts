@@ -69,11 +69,13 @@ describe("resolveLanguageName", () => {
 
   it("keeps the tag when Intl resolved the requested language", () => {
     // `chr` is absent from the built-in table but CLDR knows Cherokee.
-    const name = new Intl.DisplayNames(["chr"], {
+    const displayNames = new Intl.DisplayNames(["chr"], {
       type: "language",
       fallback: "none",
-    }).of("chr");
-    if (!name) return; // runtime without Cherokee data
+    });
+    const name = displayNames.of("chr");
+    const resolved = displayNames.resolvedOptions().locale.split("-")[0].toLowerCase();
+    if (!name || resolved !== "chr") return; // runtime without Cherokee data
     expect(resolveLanguageName("chr", "native")).toEqual({ name, localized: true });
   });
 

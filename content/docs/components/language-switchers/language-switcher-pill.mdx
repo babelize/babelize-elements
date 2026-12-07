@@ -279,7 +279,7 @@ export function LocaleSwitcher() {
   _consumer_ themes because **axe-core has no WCAG 1.4.11 non-text rule** —
   jsdom applies no stylesheet, so axe skips `color-contrast` entirely. The
   component uses the shared `--ring` token; consumers must ensure their own
-  `--ring` yields ≥3:1 at 50% opacity over their actual background. Fix tracked
+  `--ring` yields ≥3:1 at 50% opacity over their actual background. Historical context: the light-theme contrast issue was tracked
   in [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` only for bare-code pills** — a pill with no `label` shows the
   locale code and carries that locale's `lang`, so the tag is read in its own

@@ -170,7 +170,7 @@ announced through `aria-activedescendant`.
   because **axe-core has no WCAG 1.4.11 non-text rule** — jsdom applies no
   stylesheet, so axe skips `color-contrast` entirely. The component uses the
   shared `--ring` token; consumers must ensure their own `--ring` yields ≥3:1 at
-  50% opacity over their actual background. Fix tracked in
+  50% opacity over their actual background. Historical context: the light-theme contrast issue was tracked in
   [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` on every native option** — with `label="native"` each option carries
   the full tag of the locale it selects (for example `en-IN`). Region names are
@@ -244,6 +244,7 @@ export default function App() {
         emptyMessage: "Aucune région trouvée.",
         listbox: "Choisir la région",
         current: (name) => `Région actuelle : ${name}`,
+        results: (count) => `${count} résultat(s)`,
         currency: "Devise",
         dateFormat: "Format de date",
         numberFormat: "Format de nombre",
