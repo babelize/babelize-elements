@@ -51,18 +51,13 @@ const ITEMS: ItemDef[] = [
     source: "registry/components/language-switcher-pill",
     filePath: "ui/language-switcher-pill.tsx",
     dependencies: ["clsx", "tailwind-merge", "motion"],
-    registryDependencies: [
-      "locale-types",
-      "locale-data",
-      "use-controllable-state",
-      "use-listbox-navigation",
-    ],
+    registryDependencies: ["locale-types", "locale-data", "use-controllable-state"],
   },
   {
     name: "phone-input",
     title: "Phone Input",
     description:
-      "International phone number input with country selector, flag emojis, and dial code search for every E.164 country (~244 entries), plus basic E.164 validation.",
+      "International phone number input with country selector, flag emojis, and dial code search for 50 countries.",
     type: "registry:ui",
     source: "registry/components/phone-input",
     filePath: "ui/phone-input.tsx",

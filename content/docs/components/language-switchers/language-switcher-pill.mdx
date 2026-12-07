@@ -271,17 +271,16 @@ export function LocaleSwitcher() {
 
 ## Limitations
 
-- **Focus ring falls short of 3:1 over the muted track** — the shared
-  `ring-ring/50` focus indicator reaches 3.06:1 against white in the docs' light
-  theme, but only ~2.98:1 against the light theme's `#f4f4f5` muted track, which
-  is the pill's default background, so it misses 3:1 over the track (measured
-  `--ring: #003322` → `ring-ring/50` ≈ `rgb(122, 148, 140)` over `#f4f4f5`). Axe
-  still cannot catch a deficient ring in _consumer_ themes because **axe-core
-  has no WCAG 1.4.11 non-text rule** — jsdom applies no stylesheet, so axe skips
-  `color-contrast` entirely. The component uses the shared `--ring` token;
-  consumers must ensure their own `--ring` yields ≥3:1 at 50% opacity over their
-  actual background. Tracked in
-  [#108](https://github.com/babelize/babelize-elements/issues/108).
+- **Focus ring is below 3:1 in the light theme** — the shared `--ring` token is
+  the brand green `#00bd7d`; at the 50% opacity used by `ring-ring/50` the
+  indicator reaches only ~1.6:1 against white and ~1.5:1 over the light theme's
+  `#f4f4f5` muted track (the pill's default background), below the WCAG 2.2 AA
+  1.4.11 3:1 non-text target. Axe still cannot catch a deficient ring in
+  _consumer_ themes because **axe-core has no WCAG 1.4.11 non-text rule** —
+  jsdom applies no stylesheet, so axe skips `color-contrast` entirely. The
+  component uses the shared `--ring` token; consumers must ensure their own
+  `--ring` yields ≥3:1 at 50% opacity over their actual background. Fix tracked
+  in [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` only for bare-code pills** — a pill with no `label` shows the
   locale code and carries that locale's `lang`, so the tag is read in its own
   language. A pill you give a `label` leaves `lang` off: that text is in

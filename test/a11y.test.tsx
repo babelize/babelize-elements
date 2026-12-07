@@ -10,11 +10,11 @@ import { LanguageSwitcher, LanguageSwitcherPill, LocalePicker } from "@/registry
  * field. The `.dark` pass marks the dark-theme subtree the way the docs site
  * renders it.
  *
- * The docs theme now uses `--ring: #003322` so `ring-ring/50` over white is
- * 3.06:1 (meets WCAG 1.4.11). However, jsdom applies no stylesheet, so axe
- * still cannot compute backgrounds and `color-contrast` remains incomplete
- * (text-only). We keep it disabled; the measured ratios are recorded in the
- * docs' Limitations sections and issue #108 is closed/fixed for the docs theme.
+ * The docs theme keeps the brand-green `--ring: #00bd7d`, so `ring-ring/50`
+ * over white is ~1.6:1 (below WCAG 1.4.11). However, jsdom applies no
+ * stylesheet, so axe still cannot compute backgrounds and `color-contrast`
+ * remains incomplete (text-only). We keep it disabled; the measured ratios are
+ * recorded in the docs' Limitations sections and issue #108 tracks the fix.
  */
 const AXE_OPTIONS = { rules: { "color-contrast": { enabled: false } } };
 

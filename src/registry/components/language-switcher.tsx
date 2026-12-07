@@ -122,12 +122,6 @@ export interface LanguageSwitcherProps extends Omit<
   disabled?: boolean;
   /** Replace the content of each option row. The row keeps its button, role and state. */
   renderOption?: (locale: Locale, state: LanguageSwitcherOptionState) => React.ReactNode;
-  /**
-   * Custom text for type-ahead and search filtering. When provided, this text is
-   * used instead of the resolved label for both the roving-focus type-ahead
-   * (searchable={false}) and the search field filter (searchable={true}).
-   */
-  renderOptionText?: (locale: Locale) => string;
   /** Per-part class overrides */
   classNames?: LanguageSwitcherClassNames;
 }
@@ -188,7 +182,6 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       labels,
       disabled = false,
       renderOption,
-      renderOptionText,
       classNames,
       className,
       onKeyDown,
@@ -230,16 +223,12 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       results: labels?.results ?? DEFAULT_LABELS.results,
     };
     const resolveLabel = (l: Locale) => l.label ?? getLanguageName(l.code, labelMode) ?? l.code;
-    // Text used for type-ahead (roving focus) AND search filtering.
-    // renderOptionText takes precedence; otherwise falls back to resolved label.
-    const resolveOptionText = (l: Locale) => renderOptionText?.(l) ?? resolveLabel(l);
     const activeLocale = locales.find((l) => l.code === locale);
     const activeLabel = activeLocale ? resolveLabel(activeLocale) : locale;
 
     const query = search.trim().toLowerCase();
     const filtered = locales.filter(
-      (l) =>
-        resolveOptionText(l).toLowerCase().includes(query) || l.code.toLowerCase().includes(query),
+      (l) => resolveLabel(l).toLowerCase().includes(query) || l.code.toLowerCase().includes(query),
     );
 
     const nav = useListboxNavigation({
@@ -262,7 +251,7 @@ export const LanguageSwitcher = React.forwardRef<HTMLDivElement, LanguageSwitche
       // Type-ahead (roving focus) reads the visible option labels.
       getOptionLabel: (index) => {
         const item = filtered[index];
-        return item ? resolveOptionText(item) : "";
+        return item ? resolveLabel(item) : "";
       },
       triggerRef: () => triggerRef.current,
     });

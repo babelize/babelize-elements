@@ -4,9 +4,10 @@ import * as React from "react";
 import { LayoutGroup, MotionConfig, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { useControllableState } from "@/lib/use-controllable-state";
-import { LISTBOX_TYPEAHEAD_TIMEOUT } from "@/lib/use-listbox-navigation";
 import type { Locale } from "./types";
 import { getFlag, isRtl } from "./locale-data";
+
+const TYPEAHEAD_TIMEOUT = 700;
 
 /** Per-part class overrides, merged after the defaults with `cn`. */
 export interface LanguageSwitcherPillClassNames {
@@ -169,7 +170,7 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
      * pill. One character repeated (`ee`, any case) searches on that character
      * alone, so repeated presses cycle through the matches; a mixed run keeps
      * matching. A run that matches nothing falls back to just the latest
-     * character. Shares the timeout with the listbox hook's type-ahead.
+     * character. Uses the same 700 ms buffer as the listbox hook.
      */
     const runTypeahead = (key: string, from: number): void => {
       const state = typeaheadRef.current;
@@ -178,7 +179,7 @@ export const LanguageSwitcherPill = React.forwardRef<HTMLDivElement, LanguageSwi
       state.timer = setTimeout(() => {
         typeaheadRef.current.buffer = "";
         typeaheadRef.current.timer = null;
-      }, LISTBOX_TYPEAHEAD_TIMEOUT);
+      }, TYPEAHEAD_TIMEOUT);
       const find = (needle: string) => {
         for (let step = 1; step <= locales.length; step++) {
           const index = (from + step) % locales.length;

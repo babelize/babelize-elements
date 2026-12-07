@@ -163,15 +163,15 @@ announced through `aria-activedescendant`.
 
 ## Limitations
 
-- **Focus ring now meets 3:1 in docs theme** — the shared `ring-ring/50` focus
-  indicator reaches 3.06:1 against white in the docs' light theme (measured
-  `--ring: #003322` → `ring-ring/50` = `rgb(128, 153, 145)`). Axe still cannot
-  catch a deficient ring in _consumer_ themes because **axe-core has no WCAG
-  1.4.11 non-text rule** — jsdom applies no stylesheet, so axe skips
-  `color-contrast` entirely. The component uses the shared `--ring` token;
-  consumers must ensure their own `--ring` yields ≥3:1 at 50% opacity. Fix
-  tracked in [#108](https://github.com/babelize/babelize-elements/issues/108)
-  → **closed/fixed** for the docs theme.
+- **Focus ring is below 3:1 in the light theme** — the shared `--ring` token is
+  the brand green `#00bd7d`; at the 50% opacity used by `ring-ring/50` the
+  indicator reaches only ~1.6:1 against white, below the WCAG 2.2 AA 1.4.11 3:1
+  non-text target. Axe still cannot catch a deficient ring in _consumer_ themes
+  because **axe-core has no WCAG 1.4.11 non-text rule** — jsdom applies no
+  stylesheet, so axe skips `color-contrast` entirely. The component uses the
+  shared `--ring` token; consumers must ensure their own `--ring` yields ≥3:1 at
+  50% opacity over their actual background. Fix tracked in
+  [#108](https://github.com/babelize/babelize-elements/issues/108).
 - **`lang` on every native option** — with `label="native"` each option carries
   the full tag of the locale it selects (for example `en-IN`). Region names are
   resolved with `Intl.DisplayNames` in that locale; when the runtime has no name
